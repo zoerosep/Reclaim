@@ -10,6 +10,9 @@ def isolated_backend(monkeypatch):
     monkeypatch.setenv('RECLAIM_AUTO_SEED', '0')
     # Never use a real key from a local .env file, and never reach the real Unsplash.
     monkeypatch.delenv('UNSPLASH_ACCESS_KEY', raising=False)
+    # Deployment settings must not leak in from the developer's shell.
+    monkeypatch.delenv('RECLAIM_ACCESS_PASSWORD', raising=False)
+    monkeypatch.delenv('RECLAIM_FRONTEND_DIST', raising=False)
     unsplash_service.reset_cache()
     yield
     unsplash_service.reset_cache()
