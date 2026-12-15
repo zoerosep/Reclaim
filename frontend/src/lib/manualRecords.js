@@ -14,6 +14,13 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isManualRecord = record => record?.recordType === 'manual';
 
+/** An Error that also names the form field(s) it is about: 'site', 'url', 'seenOn' or 'notes'. */
+function fieldError(message, ...fields) {
+  const error = new Error(message);
+  error.fields = fields;
+  return error;
+}
+
 /**
  * Tidy a typed web address. Returns '' when nothing was typed.
  * Only ordinary http and https addresses are accepted.
@@ -21,17 +28,17 @@ export const isManualRecord = record => record?.recordType === 'manual';
 export function cleanUrl(value) {
   const text = String(value ?? '').trim();
   if (!text) return '';
-  if (text.length > MANUAL_LIMITS.url) throw new Error('That web address is too long to save.');
-  if (/\s/.test(text)) throw new Error('A web address cannot contain spaces. Check it and try again.');
+  if (text.length > MANUAL_LIMITS.url) throw fieldError('That web address is too long to save.', 'url');
+  if (/\s/.test(text)) throw fieldError('A web address cannot contain spaces. Check it and try again.', 'url');
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
   let parsed;
   try { parsed = new URL(withScheme); }
-  catch { throw new Error('That does not look like a web address. It should look like https://example.com/page'); }
+  catch { throw fieldError('That does not look like a web address. It should look like https://example.com/page', 'url'); }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('Only web addresses that start with https:// or http:// can be saved.');
+    throw fieldError('Only web addresses that start with https:// or http:// can be saved.', 'url');
   }
   if (!parsed.hostname.includes('.')) {
-    throw new Error('That does not look like a web address. It should look like https://example.com/page');
+    throw fieldError('That does not look like a web address. It should look like https://example.com/page', 'url');
   }
   return parsed.href;
 }
@@ -40,7 +47,7 @@ function cleanDate(value) {
   const text = String(value ?? '').trim();
   if (!text) return '';
   if (!DATE_ONLY.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) {
-    throw new Error('Choose a valid date, or leave the date empty.');
+    throw fieldError('Choose a valid date, or leave the date empty.', 'seenOn');
   }
   return text;
 }
@@ -52,10 +59,10 @@ function sourceName(site, siteName) {
 
 /** Build a vault record from the "add by hand" form. Throws a readable Error if it cannot be saved. */
 export function buildManualRecord({ site, siteName, url, seenOn, notes }, { id, now }) {
-  if (!isPlatform(site) && site !== OTHER_SITE) throw new Error('Choose where you found it.');
+  if (!isPlatform(site) && site !== OTHER_SITE) throw fieldError('Choose where you found it.', 'site');
   const sourceUrl = cleanUrl(url);
   const cleanNotes = String(notes ?? '').trim().slice(0, MANUAL_LIMITS.notes);
-  if (!sourceUrl && !cleanNotes) throw new Error('Add a web address or a note, so there is something to save.');
+  if (!sourceUrl && !cleanNotes) throw fieldError('Add a web address or a note, so there is something to save.', 'url', 'notes');
   const sourcePlatform = sourceName(site, siteName);
   return {
     id, recordType: 'manual', demoOnly: false, sourceIsFictional: false,

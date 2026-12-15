@@ -73,6 +73,8 @@ Georgia can establish a serious editorial tone in the hero and section headings,
 - UI font sizes are scalable. Do not block zoom.
 - Text roles on ivory/white should use charcoal, forest, amethyst, or steel with adequate contrast; decorative pale colors are surfaces, not body text.
 - Keep focus rings visible on all interactive elements.
+- The sticky header only sticks while it covers less than about a quarter of the screen; on short screens (phones sideways, high browser zoom) it scrolls away so it never hides content or keyboard focus.
+- Hint text inside fields must meet 4.5:1 like any other text; form errors point to the field they are about and move focus there.
 - Check keyboard navigation, mobile widths, and reduced-motion preference.
 - The demo is not encrypted, not authenticated, and cannot search the public internet. Its review checkboxes are session-only; do not label them a secure evidence vault.
 
