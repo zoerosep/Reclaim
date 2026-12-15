@@ -1,0 +1,18 @@
+# Keep secrets, local data and build leftovers out of the image.
+.git
+.github
+.vscode
+.env
+.env.*
+!.env.example
+*.reclaim
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+frontend/dist
+backend/data
+reclaim-fullstack-baseline
+docs
+*.md
