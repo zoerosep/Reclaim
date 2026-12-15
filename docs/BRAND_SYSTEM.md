@@ -22,6 +22,24 @@ Reclaim should feel protective, modern, assured, thoughtful, and human. It shoul
 
 The main navigation is charcoal, the input/search panel has a forest top border, and the results panel has an amethyst top border. Do not color every element purple or green. Avoid gradients between green and purple; use solid surfaces and negative space. Color must never be the only indicator of match status or evidence state.
 
+## Light and dark modes
+Dark is the default. Light mode ("Ivory bloom", `frontend/src/theme-light.css`) uses every color in the same role as dark mode, so the two read as one brand:
+
+| Role | Dark mode | Light mode |
+|---|---|---|
+| Page | charcoal `#1C1F24` | Ivory `#FAF7F2` |
+| Panels | `#252A30` | white |
+| Cards inside panels | slightly lighter charcoal | lavender wash `#F7F4F9` |
+| Titles and accents | light orchid `#C2A8D3` | deep amethyst `#5D4176` / `#674A82` |
+| Main actions (Save, Download) | forest green | forest green `#24623E`, white text |
+| Save to vault, back to top | amethyst | Amethyst `#554166`, white text |
+| Secondary buttons | steel | Steel mist `#E5EBF0` with deep steel text |
+| Review surfaces and badges | dark purple | Lavender pale `#F2EDF5` / Lavender mist `#E8E0ED` |
+| Upload and private-processing cues | dark green | Forest mist `#E8EEE8` |
+| Fictional-demo warnings | brown | sand `#FBF1E3` with dark brown text |
+
+**Contrast commitments (WCAG 2.2 AA), both modes:** text at least 4.5:1 (large text 3:1); form-field borders and the focus ring at least 3:1 against what surrounds them; hover and focus states meet the same text minimums. Body text in light mode is about 8:1 or higher. These were checked with axe-core and a pixel-sampling script on all three pages, at desktop and phone widths, in both modes. Re-check any color you change.
+
 ## Typography
 
 ### Families
