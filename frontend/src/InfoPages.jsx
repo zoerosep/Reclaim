@@ -133,6 +133,22 @@ function InfoHeader({ title, subtitle }) {
   </section>;
 }
 
+// Shown for any address that is not one of the three pages, so people know they are somewhere unexpected.
+export function NotFoundPage({ onNavigate }) {
+  const go = path => event => onNavigate?.(event, path);
+  return <div className="info-page">
+    <section className="info-hero" aria-labelledby="info-title">
+      <h1 id="info-title">Page not found</h1>
+      <p className="info-intro">There is no page at this address. Choose where you would like to go.</p>
+      <ul className="not-found-links">
+        <li><a href="/" onClick={go('/')}>Open the app</a></li>
+        <li><a href="/why-it-matters" onClick={go('/why-it-matters')}>Why it matters</a></li>
+        <li><a href="/get-help" onClick={go('/get-help')}>Get help</a></li>
+      </ul>
+    </section>
+  </div>;
+}
+
 export function WhyItMattersPage({ onNavigate }) {
   return <div className="info-page">
     <InfoHeader title="Why Reclaim matters" subtitle="Nonconsensual image sharing can reach far beyond the original post. Understanding the scope is one part of making tools and support easier to find." />

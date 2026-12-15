@@ -517,3 +517,33 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline-colo
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
   .back-to-top { transition: none !important; }
 }
+
+/* Accessibility fixes from the December 2026 audit (docs/BRAND_SYSTEM.md, WCAG 2.2 AA). */
+
+/* Hint text inside fields (dark mode). The browser default was 3.6:1; this is about 7.7:1. */
+::placeholder { color: #A9B1BC; opacity: 1; }
+
+/* "Visit resource" links: at least 24px tall to click or tap (WCAG 2.5.8). */
+.resource-link { padding-block: 4px; }
+
+/* The sticky header stops sticking when it would cover more than about a quarter of the screen:
+ * a phone turned sideways, a small phone, or a laptop zoomed to 200% or more (WCAG 1.4.10, 2.4.11).
+ * Header heights: about 105px above 980px wide, 155-170px below, 200px at 380px and narrower. */
+@media (min-width: 981px) and (max-height: 450px),
+       (max-width: 980px) and (max-height: 680px),
+       (max-width: 380px) and (max-height: 800px) {
+  :root { --sticky-header-clearance: 1.5rem; }
+  .nav { position: relative; }
+}
+
+/* On short screens "Back to top" becomes a small round arrow button, so it covers less of the page.
+ * The words stay as its name for screen readers. */
+@media (max-height: 500px) {
+  .back-to-top { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+  .back-to-top-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* "Page not found" view. */
+.not-found-links { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0; margin: 26px 0 0; }
+.not-found-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--violet-light); border-radius: 8px; color: var(--text); text-decoration: none; }
+.not-found-links a:hover { background: var(--surface-purple); color: var(--text); }

@@ -44,3 +44,5 @@
   .self-search-item a, .prevention-tools a, .self-search-next button, .manual-start button { width: 100%; }
 }
 .report-content > .quiet-button { margin-top: 12px; }
+/* Instruction at the top of the add-by-hand form. */
+.save-panel p.manual-instruction { margin: 14px 0 0; color: var(--muted); font-size: var(--size-interface); line-height: 1.6; }

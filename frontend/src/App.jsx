@@ -4,7 +4,7 @@ import EvidenceWorkspace from './EvidenceWorkspace.jsx';
 import SearchSource from './SearchSource.jsx';
 import SelfSearch from './SelfSearch.jsx';
 import ImageDetails from './ImageDetails.jsx';
-import { WhyItMattersPage, GetHelpPage } from './InfoPages.jsx';
+import { WhyItMattersPage, GetHelpPage, NotFoundPage } from './InfoPages.jsx';
 import reclaimLogo from './assets/reclaim-logo.png';
 import ThemeToggle from './ThemeToggle.jsx';
 import './steps.css';
@@ -16,9 +16,11 @@ const FALLBACK_DEMOS = [
 ];
 
 function currentRoute() {
-  if (window.location.pathname === '/why-it-matters') return 'why';
-  if (window.location.pathname === '/get-help') return 'help';
-  return 'app';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/why-it-matters') return 'why';
+  if (path === '/get-help') return 'help';
+  if (path === '/' || path === '/index.html') return 'app';
+  return 'notfound';
 }
 
 function App() {
@@ -152,6 +154,7 @@ function App() {
   useEffect(() => {
     document.title = page === 'why' ? 'Why it matters | Reclaim'
       : page === 'help' ? 'Get help | Reclaim'
+      : page === 'notfound' ? 'Page not found | Reclaim'
       : 'Reclaim | Discovery lab';
   }, [page]);
 
@@ -304,7 +307,7 @@ function App() {
         </nav>
       </header>
       <main id="main-content" className={page === 'app' ? 'app-page' : undefined} ref={mainRef} tabIndex={-1}>
-        {page === 'why' ? <WhyItMattersPage onNavigate={navigate} /> : page === 'help' ? <GetHelpPage /> : (
+        {page === 'why' ? <WhyItMattersPage onNavigate={navigate} /> : page === 'help' ? <GetHelpPage /> : page === 'notfound' ? <NotFoundPage onNavigate={navigate} /> : (
           <>
         <section className="hero" aria-labelledby="page-title" data-scroll-reveal>
   <h1 id="page-title">Our Mission:</h1>
@@ -445,7 +448,7 @@ function App() {
       </main>
       <div className="back-to-top-placement" hidden={!showBackToTop && !backToTopFocused}>
         <button type="button" className="back-to-top" onClick={backToTop} onFocus={() => setBackToTopFocused(true)} onBlur={() => setBackToTopFocused(false)}>
-          Back to top <span aria-hidden="true">↑</span>
+          <span className="back-to-top-label">Back to top</span> <span aria-hidden="true">↑</span>
         </button>
       </div>
       <footer><span>Reclaim / GDI Hackathon 2026</span><span>Demonstration using safe sample images</span></footer>
