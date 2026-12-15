@@ -170,3 +170,9 @@ def test_thumbnail_only_for_photos_from_a_recent_search(unsplash):
         assert ok.content == (SAMPLES / 'garden-original.png').read_bytes()
         assert client.get('/api/unsplash/thumbnail/neverSeen').status_code == 404
         assert client.get('/api/unsplash/thumbnail/bad id!').status_code == 404
+
+
+def test_none_counts_as_no_key(monkeypatch):
+    for value in ('none', 'NONE', ' off '):
+        monkeypatch.setenv('UNSPLASH_ACCESS_KEY', value)
+        assert unsplash_service.status()['available'] is False

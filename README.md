@@ -200,3 +200,7 @@ The command-line image engine in `reclaim-fullstack-baseline/image-engine/` is n
 - **Stop copies spreading:** every reporting guide links to StopNCII.org (18 or older in the image) and NCMEC's Take It Down (under 18 in the image).
 
 Details: `docs/EVIDENCE_AND_REPORTING.md`. Frontend unit tests: `node --test frontend/tests/*.test.js`.
+
+## Putting it online for testing
+
+Reclaim can run as one free web service on Render, with an optional password so only invited testers can open it. The `Dockerfile` and `render.yaml` are ready; the click-by-click steps are in `docs/DEPLOY.md`.

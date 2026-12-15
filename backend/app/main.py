@@ -1,12 +1,16 @@
 """Local-only demo API. Never upload real intimate or identifying images."""
 from __future__ import annotations
 
+import base64
+import binascii
 import json
-from pathlib import PurePosixPath
+import os
+import secrets
+from pathlib import Path, PurePosixPath
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .embeddings import configured, embed_image
 from .engine import process_image, unsplash_service
@@ -43,6 +47,39 @@ async def no_store(request: Request, call_next):
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
+
+
+# Optional test-deployment lock. When RECLAIM_ACCESS_PASSWORD is set, the browser asks for a
+# password before showing anything (any user name works). Unset = open to anyone with the link.
+# /api/health stays open so the hosting service can check the app is running; it reveals nothing.
+OPEN_PATHS = {'/api/health'}
+
+
+def access_password() -> str:
+    return os.getenv('RECLAIM_ACCESS_PASSWORD', '').strip()
+
+
+def _password_matches(header: str, password: str) -> bool:
+    scheme, _, encoded = header.partition(' ')
+    if scheme.lower() != 'basic' or not encoded:
+        return False
+    try:
+        decoded = base64.b64decode(encoded.strip(), validate=True).decode('utf-8')
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    _, _, given = decoded.partition(':')
+    return secrets.compare_digest(given.encode('utf-8'), password.encode('utf-8'))
+
+
+@app.middleware('http')
+async def require_password(request: Request, call_next):
+    password = access_password()
+    if not password or request.url.path in OPEN_PATHS or _password_matches(request.headers.get('authorization', ''), password):
+        return await call_next(request)
+    return Response('This Reclaim test site needs a password. Ask the team for it.', status_code=401, headers={
+        'WWW-Authenticate': 'Basic realm="Reclaim test", charset="UTF-8"',
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+    })
 
 
 IMAGE_CONTENT_TYPES = ('image/png', 'image/jpeg', 'image/webp', 'application/octet-stream')
@@ -242,3 +279,31 @@ async def unsplash_thumbnail(photo_id: str):
     except unsplash_service.UnsplashError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
     return Response(content=raw, media_type=mime)
+
+
+# --- Website ---------------------------------------------------------------------------------
+# In a deployment, the built React app (frontend/dist) is served by this same server, so the site
+# and its /api routes share one address and no proxy or CORS setup is needed. Locally, Vite serves
+# the site instead and this route only answers 404 (frontend/dist usually does not exist).
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def frontend_dist() -> Path:
+    return Path(os.getenv('RECLAIM_FRONTEND_DIST', str(PROJECT_ROOT / 'frontend' / 'dist'))).resolve()
+
+
+@app.get('/{path:path}', include_in_schema=False)
+async def website(path: str):
+    if path == 'api' or path.startswith('api/'):
+        raise HTTPException(404, 'Not found.')
+    dist = frontend_dist()
+    index = dist / 'index.html'
+    if not index.is_file():
+        raise HTTPException(404, 'Not found.')
+    if path:
+        candidate = (dist / path).resolve()
+        # Real files (scripts, styles, sample images) are served as they are; never anything outside dist.
+        if candidate.is_file() and dist in candidate.parents:
+            return FileResponse(candidate)
+    # Every other address is a page of the app (/why-it-matters, /get-help, or "Page not found").
+    return FileResponse(index, media_type='text/html')

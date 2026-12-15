@@ -89,7 +89,9 @@ def reset_cache() -> None:
 
 
 def access_key() -> str:
-    return os.getenv('UNSPLASH_ACCESS_KEY', '').strip()
+    key = os.getenv('UNSPLASH_ACCESS_KEY', '').strip()
+    # 'none' or 'off' means no key, for hosts that ask for a value (see docs/DEPLOY.md).
+    return '' if key.lower() in ('none', 'off') else key
 
 
 def status() -> dict:
