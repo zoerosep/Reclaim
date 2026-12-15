@@ -18,7 +18,7 @@
 /* "Add a record by hand" form and the records it creates. */
 .manual-start { margin: 16px 0; }
 .manual-panel input[type=text], .manual-panel input[type=date], .manual-panel select, .manual-panel textarea { display: block; width: 100%; }
-.manual-panel input[type=date] { border: 1px solid #67717C; border-radius: 7px; padding: 10px 12px; background: #191E25; color: var(--text); min-height: 43px; font-size: var(--size-interface); max-width: 260px; color-scheme: dark; }
+.manual-panel input[type=date] { border: 1px solid #7E8896; border-radius: 7px; padding: 10px 12px; background: #191E25; color: var(--text); min-height: 43px; font-size: var(--size-interface); max-width: 260px; color-scheme: dark; }
 .save-panel p.manual-privacy { margin: 14px 0 0; color: var(--subtle); font-size: var(--size-meta); line-height: 1.6; }
 .manual-panel .error { margin-top: 14px; }
 .manual-stamp { display: inline-block; font-size: .75rem; border-radius: 4px; padding: 4px 7px; letter-spacing: .035em; color: #DEE9F1; background: #36495C; font-family: var(--font-editorial); }

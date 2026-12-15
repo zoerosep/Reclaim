@@ -243,7 +243,7 @@ main { max-width: 1320px; padding: 0 clamp(18px, 4vw, 54px) 72px; margin: 0 auto
 .save-panel p, .export-box p, .report-content p, .report-placeholder p { color: var(--muted); font-size: var(--size-interface); line-height: 1.7; }
 .save-panel .fiction-warning, .report-content .fiction-warning { color: #F8EBD9; }
 .field-label { display: block; margin: 16px 0 7px; font-size: var(--size-interface); font-weight: 700; color: var(--text); }
-select, input[type=password], input[type=text], textarea { border: 1px solid #67717C; border-radius: 7px; padding: 10px 12px; background: #191E25; color: var(--text); min-height: 43px; font-size: var(--size-interface); }
+select, input[type=password], input[type=text], textarea { border: 1px solid #7E8896; border-radius: 7px; padding: 10px 12px; background: #191E25; color: var(--text); min-height: 43px; font-size: var(--size-interface); }
 select:focus-visible, input:focus-visible, textarea:focus-visible { outline-color: var(--violet-light); }
 .save-panel select, .save-panel textarea, .report-content select, .vault-passwords input, .import-details input[type=password] { display: block; width: 100%; }
 .save-panel textarea { resize: vertical; min-height: 86px; }
