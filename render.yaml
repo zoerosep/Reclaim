@@ -1,0 +1,19 @@
+# Render Blueprint for a Reclaim test site. Step-by-step guide: docs/DEPLOY.md
+# In Render: New > Blueprint > choose this repository > fill in the two values it asks for > Deploy.
+services:
+  - type: web
+    name: reclaim
+    runtime: docker
+    plan: free
+    branch: main
+    healthCheckPath: /api/health
+    # Redeploys after each merge to main, once the GitHub checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Password testers type to open the site (any user name works).
+      # Delete this variable in Render's Environment tab to make the site open to anyone with the link.
+      - key: RECLAIM_ACCESS_PASSWORD
+        sync: false
+      # Optional: the Unsplash access key, for the "Unsplash test photos" search. Never put it in this file.
+      - key: UNSPLASH_ACCESS_KEY
+        sync: false
