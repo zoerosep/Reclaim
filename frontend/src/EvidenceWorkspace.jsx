@@ -100,27 +100,35 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
   const [manualOpen, setManualOpen] = useState(false);
   const [manual, setManual] = useState(EMPTY_MANUAL);
   const [manualError, setManualError] = useState('');
+  const [manualErrorFields, setManualErrorFields] = useState([]); // which fields the error is about
+  const manualInstructionId = useId();
   const manualHeadingId = useId();
   const manualErrorId = useId();
   const manualSiteRef = useRef(null);
   const addByHandButtonRef = useRef(null);
   const pendingManualFocusRef = useRef(false);
-  const setManualField = (field, value) => { setManual(current => ({ ...current, [field]: value })); setManualError(''); };
+  const setManualField = (field, value) => { setManual(current => ({ ...current, [field]: value })); setManualError(''); setManualErrorFields([]); };
+  // Ties a field to the error about it (and to the form's instruction), so screen readers announce both.
+  const manualFieldProps = (field, describedBy = []) => {
+    const invalid = manualErrorFields.includes(field);
+    const ids = [...describedBy, invalid ? manualErrorId : null].filter(Boolean).join(' ');
+    return { 'aria-invalid': invalid || undefined, 'aria-describedby': ids || undefined };
+  };
 
   function openManual() {
     clearFeedback();
-    setManualError('');
+    setManualError(''); setManualErrorFields([]);
     pendingManualFocusRef.current = true;
     setManualOpen(true);
   }
   function closeManual() {
-    setManualOpen(false); setManual(EMPTY_MANUAL); setManualError('');
+    setManualOpen(false); setManual(EMPTY_MANUAL); setManualError(''); setManualErrorFields([]);
     window.requestAnimationFrame(() => addByHandButtonRef.current?.focus());
   }
   // A request from the search panel opens the form.
   useEffect(() => {
     if (!addByHandRequest) return;
-    setManualError('');
+    setManualError(''); setManualErrorFields([]);
     pendingManualFocusRef.current = true;
     setManualOpen(true);
   }, [addByHandRequest]);
@@ -233,10 +241,18 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
   async function saveManual(event) {
     event.preventDefault();
     if (busy) return;
-    clearFeedback(); setManualError('');
+    clearFeedback(); setManualError(''); setManualErrorFields([]);
     let record;
     try { record = buildManualRecord(manual, { id: crypto.randomUUID(), now: new Date().toISOString() }); }
-    catch (err) { setManualError(err.message); return; }
+    catch (err) {
+      setManualError(err.message);
+      const fields = err.fields || [];
+      setManualErrorFields(fields);
+      // Move to the first field that needs attention.
+      const FIELD_IDS = { site: 'manual-site', url: 'manual-url', seenOn: 'manual-date', notes: 'manual-notes' };
+      if (fields.length) window.requestAnimationFrame(() => document.getElementById(FIELD_IDS[fields[0]])?.focus());
+      return;
+    }
     setBusy(true); setActiveOperation('save-manual');
     try {
       await saveEvidence(record);
@@ -390,8 +406,9 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
       </div>}
       {manualOpen && !selectedResult && <form className="save-panel manual-panel" aria-labelledby={manualHeadingId} onSubmit={saveManual} noValidate>
         <div className="save-head"><div><span className="section-kicker steel">ADD BY HAND</span><h3 id={manualHeadingId}>Record something you found yourself</h3><p>Use this when you found something outside Reclaim, for example with one of the search engines above. Only what you type is saved. No image is saved.</p></div><button type="button" className="quiet-button" onClick={closeManual}>Cancel</button></div>
-        <label className="field-label" htmlFor="manual-site">Where did you find it?</label>
-        <select id="manual-site" ref={manualSiteRef} value={manual.site} onChange={event => setManualField('site', event.target.value)}>
+        <p className="manual-instruction" id={manualInstructionId}>Choose where you found it, then add a web address, a note, or both.</p>
+        <label className="field-label" htmlFor="manual-site">Where did you find it? (required)</label>
+        <select id="manual-site" ref={manualSiteRef} required value={manual.site} onChange={event => setManualField('site', event.target.value)} {...manualFieldProps('site')}>
           <option value="">Choose one…</option>
           {PLATFORM_IDS.map(id => <option key={id} value={id}>{PLATFORMS[id].name}</option>)}
           <option value={OTHER_SITE}>Another website or app</option>
@@ -401,14 +418,14 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
           <input id="manual-site-name" type="text" autoComplete="off" maxLength={MANUAL_LIMITS.siteName} value={manual.siteName} onChange={event => setManualField('siteName', event.target.value)}/>
         </>}
         <label className="field-label" htmlFor="manual-url">Web address (URL)</label>
-        <input id="manual-url" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MANUAL_LIMITS.url} placeholder="https://…" value={manual.url} onChange={event => setManualField('url', event.target.value)}/>
+        <input id="manual-url" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MANUAL_LIMITS.url} placeholder="https://…" value={manual.url} onChange={event => setManualField('url', event.target.value)} {...manualFieldProps('url', [manualInstructionId])}/>
         <label className="field-label" htmlFor="manual-date">Date you saw it (optional)</label>
-        <input id="manual-date" type="date" max={todayLocal()} value={manual.seenOn} onChange={event => setManualField('seenOn', event.target.value)}/>
+        <input id="manual-date" type="date" max={todayLocal()} value={manual.seenOn} onChange={event => setManualField('seenOn', event.target.value)} {...manualFieldProps('seenOn')}/>
         <label className="field-label" htmlFor="manual-notes">Your notes</label>
-        <textarea id="manual-notes" maxLength={MANUAL_LIMITS.notes} rows="4" value={manual.notes} onChange={event => setManualField('notes', event.target.value)} placeholder="For example: the username that posted it, what the post said, or who you have told."/>
+        <textarea id="manual-notes" maxLength={MANUAL_LIMITS.notes} rows="4" value={manual.notes} onChange={event => setManualField('notes', event.target.value)} placeholder="For example: the username that posted it, what the post said, or who you have told." {...manualFieldProps('notes', [manualInstructionId])}/>
         <p className="manual-privacy">This stays in this browser on this device. Reclaim does not send it anywhere. It is not encrypted here, so someone who can open this browser could read it. The backup file you download below is password-protected.</p>
         {manualError && <p id={manualErrorId} className="error" role="alert">{manualError}</p>}
-        <div className="save-actions"><button type="submit" className="primary-button" disabled={busy}>{activeOperation === 'save-manual' ? 'Saving…' : 'Save record'}</button><span>Add a web address, a note, or both.</span></div>
+        <div className="save-actions"><button type="submit" className="primary-button" disabled={busy}>{activeOperation === 'save-manual' ? 'Saving…' : 'Save record'}</button></div>
       </form>}
       {!selectedResult && !manualOpen && <div className="manual-start">
         <button type="button" className="outlined-button" ref={addByHandButtonRef} onClick={openManual}>Add a record by hand</button>

@@ -77,3 +77,11 @@ test('a tampered hand-added record in a backup is cleaned or refused', () => {
   assert.throws(() => restoreManualRecord({ id: 'm2', recordType: 'manual', discoveredAt: '2026-11-12T12:00:00Z', sourceUrl: 'javascript:alert(1)' }), /cannot be read/);
   assert.throws(() => restoreManualRecord({ recordType: 'manual' }), /cannot be read/);
 });
+
+test('each form error names the field it is about, so the form can point to it', () => {
+  const fieldsOf = input => { try { buildManualRecord(input, stamp); } catch (err) { return err.fields; } return null; };
+  assert.deepEqual(fieldsOf({ site: '', notes: 'n' }), ['site']);
+  assert.deepEqual(fieldsOf({ site: 'x' }), ['url', 'notes']);
+  assert.deepEqual(fieldsOf({ site: 'x', url: 'javascript:alert(1)' }), ['url']);
+  assert.deepEqual(fieldsOf({ site: 'x', notes: 'n', seenOn: 'yesterday' }), ['seenOn']);
+});
