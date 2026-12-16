@@ -474,7 +474,6 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
   return <div id="evidence-workspace" className="evidence-workspace">
     <section className="panel vault-panel" data-scroll-reveal>
       <div className="panel-head"><span className="step">03</span><div><h2 ref={savedEvidenceHeadingRef} tabIndex={-1}>Saved evidence</h2><p>Keep the matches you choose, or add what you found yourself. Previews stay hidden until you open them.</p></div></div>
-      <p className="vault-warning"><strong>Demo safety note:</strong> Saved items stay on this device, but they are not encrypted in this browser, so anyone who can open it can see them, including images you add. While testing, use sample images only. A possible match is not proof of distribution.</p>
       {selectedResult && <div className="save-panel">
         <div className="save-head"><div><span className="section-kicker purple">SELECTED IMAGE</span><h3>{selectedResult.label}</h3><p>File: {selectedResult.file_name || (selectedResult.demo_url || '').split('/').pop()} • {selectedResult.matching_methods.join(' + ')} {selectedResult.phash_distance != null ? `• pHash ${selectedResult.phash_distance}/64` : ''}</p></div><button className="quiet-button" onClick={finishSelection}>Cancel</button></div>
         <label className="field-label" htmlFor="source-type">Where was this found? (demo)</label>
@@ -592,9 +591,7 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
     <section id="report-hub" className="panel reporting-panel" data-scroll-reveal>
       <div className="panel-head"><span className="step">04</span><div><h2 ref={reportingHeadingRef} tabIndex={-1}>Reporting options</h2><p>See the official reporting steps for a record you saved. Reclaim opens each platform's own page. It never sends a report for you.</p></div></div>
       {reportPlatform ? <div className="report-content">
-        {reportIsManual
-          ? <p className="platform-note" role="note"><b>Your record:</b> you added this by hand. Use the web address you saved when you fill in {reportPlatform === GENERAL_GUIDE ? "the site's" : `${reportPlatform.name}'s`} own form. Only report what is true for you.</p>
-          : <p className="fiction-warning"><b>FICTIONAL REPORT DEMO:</b> This entry was not found on {reportPlatform.name}. Do not submit its fictional URL or sample information to {reportPlatform.name}.</p>}
+        {!reportIsManual && <p className="fiction-warning"><b>FICTIONAL REPORT DEMO:</b> This entry was not found on {reportPlatform.name}. Do not submit its fictional URL or sample information to {reportPlatform.name}.</p>}
         <h3>{reportPlatform.heading}</h3>
         <p>{reportPlatform.intro}</p>
         {reportIsManual && reportRecord.sourceUrl && <p className="manual-address">Web address you saved: <code>{reportRecord.sourceUrl}</code> <button type="button" className="quiet-button compact" onClick={() => copyAddress(reportRecord)}>Copy</button></p>}

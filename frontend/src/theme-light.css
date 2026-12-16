@@ -104,7 +104,6 @@ html[data-theme="light"] .summary { border-color: #CDBFD9; }
 html[data-theme="light"] .summary p { color: #4B4453; }
 html[data-theme="light"] .empty-glyph { border-color: #CDBFD9; background: #F4EEF8; }
 html[data-theme="light"] .loading-ring { border-color: #DCCFE6; border-top-color: #674A82; }
-html[data-theme="light"] .vault-warning { background: #F4EFF7; border-color: #D3C9DC; color: #3A3342; }
 html[data-theme="light"] .fiction-warning,
 html[data-theme="light"] .save-panel .fiction-warning,
 html[data-theme="light"] .report-content .fiction-warning { background: #FBF1E3; border-color: #C29A6B; color: #5A3D1E; }
@@ -163,7 +162,8 @@ html[data-theme="light"] .back-to-top { color: #FFFFFF; background: #554166; bor
 /* "Why it matters" page */
 html[data-theme="light"] .fact-type { color: #5D4176; }
 html[data-theme="light"] .fact-figure { color: #4A3460; }
-html[data-theme="light"] .fact-description sup a { color: #5A3F70; }
+html[data-theme="light"] .cite a,
+html[data-theme="light"] .facts-caveat a { color: #5A3F70; }
 html[data-theme="light"] .mini-cta { color: #4A3460; border-color: #857A92; }
 html[data-theme="light"] .mini-cta:hover { color: #201A26; background: #E8E0ED; }
 html[data-theme="light"] .fact-cta .mini-cta { border-color: #674A82; box-shadow: 0 0 6px 1px rgba(103, 74, 130, .18), 0 0 18px 3px rgba(103, 74, 130, .10); }
