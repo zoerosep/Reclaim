@@ -121,19 +121,19 @@ const HELP_GROUPS = [
   },
 ];
 
-function ExternalLink({ href, children, className = '', 'aria-label': ariaLabel }) {
+export function ExternalLink({ href, children, className = '', 'aria-label': ariaLabel }) {
   const descriptionId = useId();
   return <><a href={href} target="_blank" rel="noopener noreferrer" className={className} aria-label={ariaLabel} aria-describedby={descriptionId}>{children} <span aria-hidden="true">↗</span></a><span id={descriptionId} hidden>Opens in a new tab.</span></>;
 }
 
-function InfoHeader({ title, subtitle }) {
+export function InfoHeader({ title, subtitle }) {
   return <section className="info-hero" aria-labelledby="info-title" data-scroll-reveal>
     <h1 id="info-title">{title}</h1>
     <p className="info-intro">{subtitle}</p>
   </section>;
 }
 
-// Shown for any address that is not one of the three pages, so people know they are somewhere unexpected.
+// Shown for any address that is not one of the app's pages, so people know they are somewhere unexpected.
 export function NotFoundPage({ onNavigate }) {
   const go = path => event => onNavigate?.(event, path);
   return <div className="info-page">
@@ -142,8 +142,9 @@ export function NotFoundPage({ onNavigate }) {
       <p className="info-intro">There is no page at this address. Choose where you would like to go.</p>
       <ul className="not-found-links">
         <li><a href="/" onClick={go('/')}>Open the app</a></li>
-        <li><a href="/why-it-matters" onClick={go('/why-it-matters')}>Why it matters</a></li>
+        <li><a href="/why-it-matters" onClick={go('/why-it-matters')}>About</a></li>
         <li><a href="/get-help" onClick={go('/get-help')}>Get help</a></li>
+        <li><a href="/search-tips" onClick={go('/search-tips')}>Search Tips</a></li>
       </ul>
     </section>
   </div>;

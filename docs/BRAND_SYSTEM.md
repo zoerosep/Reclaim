@@ -37,6 +37,7 @@ Dark is the default. Light mode ("Ivory bloom", `frontend/src/theme-light.css`) 
 | Review surfaces and badges | dark purple | Lavender pale `#F2EDF5` / Lavender mist `#E8E0ED` |
 | Upload and private-processing cues | dark green | Forest mist `#E8EEE8` |
 | Fictional-demo warnings | brown | sand `#FBF1E3` with dark brown text |
+| Leave quickly (header) | Ivory button, charcoal text | Charcoal button, ivory text |
 
 **Contrast commitments (WCAG 2.2 AA), both modes:** text at least 4.5:1 (large text 3:1); form-field borders and the focus ring at least 3:1 against what surrounds them; hover and focus states meet the same text minimums. Body text in light mode is about 8:1 or higher. These were checked with axe-core and a pixel-sampling script on all three pages, at desktop and phone widths, in both modes. Re-check any color you change.
 
@@ -76,6 +77,7 @@ Georgia can establish a serious editorial tone in the hero and section headings,
 - The sticky header only sticks while it covers less than about a quarter of the screen; on short screens (phones sideways, high browser zoom) it scrolls away so it never hides content or keyboard focus.
 - Hint text inside fields must meet 4.5:1 like any other text; form errors point to the field they are about and move focus there.
 - Check keyboard navigation, mobile widths, and reduced-motion preference.
+- **Leave quickly** stays in the same place on every page (top right of the header) and is the second Tab stop. It is the only control in ivory-on-charcoal (charcoal-on-ivory in light mode), so nothing else should copy that look.
 - The demo is not encrypted, not authenticated, and cannot search the public internet. Its review checkboxes are session-only; do not label them a secure evidence vault.
 
 ## Future usage

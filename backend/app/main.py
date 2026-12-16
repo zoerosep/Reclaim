@@ -305,5 +305,5 @@ async def website(path: str):
         # Real files (scripts, styles, sample images) are served as they are; never anything outside dist.
         if candidate.is_file() and dist in candidate.parents:
             return FileResponse(candidate)
-    # Every other address is a page of the app (/why-it-matters, /get-help, or "Page not found").
+    # Every other address is a page of the app (/why-it-matters, /get-help, /search-tips, or "Page not found").
     return FileResponse(index, media_type='text/html')
