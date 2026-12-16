@@ -180,3 +180,18 @@ html[data-theme="light"] .help-quick-arrow { color: #625A6C; }
 html[data-theme="light"] .resource-tag { color: #674A82; }
 html[data-theme="light"] .resource-link { color: #5A3F70; }
 html[data-theme="light"] .resource-link:hover { color: #43324F; }
+
+/* Header: "Leave quickly" and its first-visit tip */
+html[data-theme="light"] .leave-quickly { background: #201A26; border-color: #201A26; color: #FAF7F2; }
+html[data-theme="light"] .leave-quickly:hover { background: #43324F; border-color: #43324F; color: #FFFFFF; }
+html[data-theme="light"] .leave-tip p { background: #F2EDF5; border-color: #D3C9DC; color: #4B4453; }
+
+/* "Search Tips" page */
+html[data-theme="light"] .tip-card,
+html[data-theme="light"] .tip-list li { background: #F7F4F9; border-color: #D6CEDD; }
+html[data-theme="light"] .tip-levels li { background: #F2EDF5; border-color: #D3C9DC; }
+html[data-theme="light"] .tips-body a:not(.resource-link) { color: #5A3F70; }
+html[data-theme="light"] .tips-body a:not(.resource-link):hover { color: #43324F; }
+html[data-theme="light"] .tips-body code { background: #EEEAF1; color: #201A26; }
+html[data-theme="light"] .tips-body > p.tip-callout { background: #F2EDF5; border-left-color: #674A82; color: #3A3342; }
+html[data-theme="light"] .self-search-tips a { color: #5A3F70; }

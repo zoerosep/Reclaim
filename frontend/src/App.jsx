@@ -5,6 +5,8 @@ import SearchSource from './SearchSource.jsx';
 import SelfSearch from './SelfSearch.jsx';
 import ImageDetails from './ImageDetails.jsx';
 import { WhyItMattersPage, GetHelpPage, NotFoundPage } from './InfoPages.jsx';
+import SearchTipsPage from './SearchTipsPage.jsx';
+import { EXIT_URL, SHIFT_PRESSES_TO_LEAVE, createShiftCounter, leaveNow } from './lib/quickExit';
 import reclaimLogo from './assets/reclaim-logo.png';
 import ThemeToggle from './ThemeToggle.jsx';
 import './steps.css';
@@ -19,12 +21,37 @@ function currentRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/why-it-matters') return 'why';
   if (path === '/get-help') return 'help';
+  if (path === '/search-tips') return 'tips';
   if (path === '/' || path === '/index.html') return 'app';
   return 'notfound';
 }
 
+// The first-visit "Leave quickly" tip only remembers that it was dismissed.
+const LEAVE_TIP_KEY = 'reclaim-leave-tip-dismissed';
+function leaveTipDismissed() {
+  try { return localStorage.getItem(LEAVE_TIP_KEY) === '1'; } catch { return false; }
+}
+
+// Scrolls to the part of the page named in a #link and moves keyboard focus to its heading.
+function showHashTarget(hash) {
+  if (!hash || hash === '#') return false;
+  let id;
+  try { id = decodeURIComponent(hash.slice(1)); } catch { return false; }
+  const target = document.getElementById(id);
+  if (!target) return false;
+  target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  const heading = target.matches('h1, h2, h3') ? target : target.querySelector('h2, h3');
+  const focusTarget = heading || target;
+  if (!focusTarget.matches('a, button, input, select, textarea, [tabindex]')) focusTarget.tabIndex = -1;
+  focusTarget.focus({ preventScroll: true });
+  return true;
+}
+
 function App() {
   const [page, setPage] = useState(currentRoute);
+  const pendingHashRef = useRef('');
+  const [showLeaveTip, setShowLeaveTip] = useState(() => !leaveTipDismissed());
+  const [exitAnnouncement, setExitAnnouncement] = useState('');
   const mainRef = useRef(null);
   const savedEvidenceHeadingRef = useRef(null);
   const previousPageRef = useRef(page);
@@ -138,12 +165,56 @@ function App() {
   useEffect(() => {
     if (previousPageRef.current === page) return;
     previousPageRef.current = page;
+    const hash = pendingHashRef.current;
+    pendingHashRef.current = '';
+    if (hash && showHashTarget(hash)) return;
     const heading = mainRef.current?.querySelector('h1');
     if (heading) {
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
   }, [page]);
+
+  // Opening a page at a #link (for example /#self-search from Search Tips) after it first draws.
+  useEffect(() => {
+    if (!window.location.hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      const hash = window.location.hash;
+      let id;
+      try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+      document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  // "Leave quickly" keyboard shortcut: Shift three times within 5 seconds (see lib/quickExit.js).
+  useEffect(() => {
+    const onKeyUp = createShiftCounter({
+      onProgress: count => {
+        const left = SHIFT_PRESSES_TO_LEAVE - count;
+        setExitAnnouncement(`Shift, press ${left} more time${left === 1 ? '' : 's'} to leave quickly.`);
+      },
+      onTimeout: () => setExitAnnouncement('Leave quickly shortcut reset.'),
+      onComplete: () => { setExitAnnouncement('Leaving now.'); leaveNow(); },
+    });
+    document.addEventListener('keyup', onKeyUp);
+    return () => {
+      document.removeEventListener('keyup', onKeyUp);
+      onKeyUp.reset();
+    };
+  }, []);
+
+  function leaveQuickly(event) {
+    // Always leave in this tab, even on a Ctrl- or Cmd-click, so Reclaim does not stay open.
+    event.preventDefault();
+    leaveNow();
+  }
+
+  function dismissLeaveTip() {
+    try { localStorage.setItem(LEAVE_TIP_KEY, '1'); } catch { /* storage unavailable: hidden for this visit only */ }
+    setShowLeaveTip(false);
+    mainRef.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     const onPopState = () => setPage(currentRoute());
@@ -152,18 +223,29 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.title = page === 'why' ? 'Why it matters | Reclaim'
+    document.title = page === 'why' ? 'About | Reclaim'
       : page === 'help' ? 'Get help | Reclaim'
+      : page === 'tips' ? 'Search Tips | Reclaim'
       : page === 'notfound' ? 'Page not found | Reclaim'
       : 'Reclaim | Discovery lab';
   }, [page]);
 
+  // Moves between the app's pages without reloading. A destination can end in a #link
+  // (for example '/#self-search'), which scrolls to that part of the new page.
   function navigate(event, destination) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (window.location.pathname !== destination) window.history.pushState({}, '', destination);
-    setPage(currentRoute());
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    const [path, fragment] = destination.split('#');
+    const hash = fragment ? `#${fragment}` : '';
+    if (window.location.pathname + window.location.hash !== path + hash) window.history.pushState({}, '', path + hash);
+    const nextPage = currentRoute();
+    if (nextPage === page) {
+      if (!hash || !showHashTarget(hash)) window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    pendingHashRef.current = hash;
+    setPage(nextPage);
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }
   const [health, setHealth] = useState(null);
   const [catalog, setCatalog] = useState([]);
@@ -288,6 +370,8 @@ function App() {
     <div className="site">
       <a className="skip-link" href="#main-content" onClick={() => mainRef.current?.focus({ preventScroll: true })}>Skip to main content</a>
       <header className="nav">
+        {/* Hidden until it gets keyboard focus, like "Skip to main content" (GOV.UK's secondary exit link). */}
+        <a className="skip-link" href={EXIT_URL} rel="noreferrer" onClick={leaveQuickly}>Leave quickly</a>
         <a
           className="brand brand-link"
           href="/"
@@ -299,15 +383,27 @@ function App() {
 
         <span className="nav-wordmark">Reclaim</span>
 
-        <nav className="nav-links" aria-label="Main navigation">
+        <a className="leave-quickly" href={EXIT_URL} rel="noreferrer" onClick={leaveQuickly}>Leave quickly</a>
+        <span className="visually-hidden" role="status">{exitAnnouncement}</span>
+
+        <div className="nav-row">
           <ThemeToggle />
-          <a href="/" aria-current={page === 'app' ? 'page' : undefined} onClick={event => navigate(event, '/')}>App</a>
-          <a href="/why-it-matters" aria-current={page === 'why' ? 'page' : undefined} onClick={event => navigate(event, '/why-it-matters')}>Why it matters</a>
-          <a href="/get-help" aria-current={page === 'help' ? 'page' : undefined} onClick={event => navigate(event, '/get-help')}>Get help</a>
-        </nav>
+          <nav className="nav-links" aria-label="Main navigation">
+            <a href="/" aria-current={page === 'app' ? 'page' : undefined} onClick={event => navigate(event, '/')}>App</a>
+            <a href="/why-it-matters" aria-current={page === 'why' ? 'page' : undefined} onClick={event => navigate(event, '/why-it-matters')}>About</a>
+            <a href="/get-help" aria-current={page === 'help' ? 'page' : undefined} onClick={event => navigate(event, '/get-help')}>Get help</a>
+            <a href="/search-tips" aria-current={page === 'tips' ? 'page' : undefined} onClick={event => navigate(event, '/search-tips')}>Search Tips</a>
+          </nav>
+        </div>
       </header>
+      {showLeaveTip && (
+        <aside className="leave-tip" aria-label="Leave quickly tip">
+          <p>Need to leave fast? Press the <strong>Leave quickly</strong> button, or press Shift three times. It won’t clear your browser history.</p>
+          <button type="button" className="quiet-button compact" onClick={dismissLeaveTip}>Got it</button>
+        </aside>
+      )}
       <main id="main-content" className={page === 'app' ? 'app-page' : undefined} ref={mainRef} tabIndex={-1}>
-        {page === 'why' ? <WhyItMattersPage onNavigate={navigate} /> : page === 'help' ? <GetHelpPage /> : page === 'notfound' ? <NotFoundPage onNavigate={navigate} /> : (
+        {page === 'why' ? <WhyItMattersPage onNavigate={navigate} /> : page === 'help' ? <GetHelpPage /> : page === 'tips' ? <SearchTipsPage onNavigate={navigate} /> : page === 'notfound' ? <NotFoundPage onNavigate={navigate} /> : (
           <>
         <section className="hero" aria-labelledby="page-title" data-scroll-reveal>
   <h1 id="page-title">Our Mission:</h1>
@@ -440,7 +536,7 @@ function App() {
           </section>
         </div>
 
-        <SelfSearch onAddByHand={() => { setSelectedResult(null); setAddByHandRequest(count => count + 1); }} />
+        <SelfSearch onNavigate={navigate} onAddByHand={() => { setSelectedResult(null); setAddByHandRequest(count => count + 1); }} />
 
         <EvidenceWorkspace selectedResult={selectedResult} queryLabel={queryLabel} clearSelection={() => setSelectedResult(null)} savedEvidenceHeadingRef={savedEvidenceHeadingRef} addByHandRequest={addByHandRequest} />
           </>

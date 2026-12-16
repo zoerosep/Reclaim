@@ -36,6 +36,7 @@ jobs:
           curl -fsS http://localhost:10000/api/health | grep -q '"reference_count":8'
           curl -fsS http://localhost:10000/ | grep -q 'id="root"'
           curl -fsS http://localhost:10000/get-help | grep -q 'id="root"'
+          curl -fsS http://localhost:10000/search-tips | grep -q 'id="root"'
           curl -fsS -o /dev/null http://localhost:10000/samples/garden-original.png
       - name: Show the server output if a step failed
         if: failure()

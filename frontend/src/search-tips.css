@@ -1,0 +1,75 @@
+/* "Search Tips" page. Builds on the Get help page styles in styles.css
+ * (.help-quick-links, .help-section, .resource-card), so both pages look like one family.
+ * styles.css loads after this file, so rules that change a shared class use two classes.
+ * Light mode overrides are in theme-light.css. */
+
+/* Jump links: seven cards, four to a row on wide screens (the last row centered),
+ * two to a row on tablets and one on small phones. */
+.help-quick-links.tips-quick-links { display: flex; flex-wrap: wrap; justify-content: center; }
+.tips-quick-links .help-quick-link.help-quick-link { flex: 0 1 calc((100% - 3 * 15px) / 4); width: auto; }
+@media (min-width: 421px) and (max-width: 1099px) {
+  .tips-quick-links .help-quick-link.help-quick-link { flex-basis: calc((100% - 15px) / 2); }
+}
+@media (max-width: 420px) {
+  .tips-quick-links .help-quick-link.help-quick-link { flex-basis: 100%; }
+}
+
+/* Body text inside each section. */
+.tips-body > p, .tip-block p, .tip-block li, .tip-list li { color: var(--muted); font-size: .98rem; line-height: 1.8; }
+.tips-body > p { max-width: 780px; margin: 0 0 18px; }
+.tips-body strong { color: var(--text); }
+.tips-body a:not(.resource-link) { color: #D9C8E0; text-underline-offset: 3px; }
+.tips-body a:not(.resource-link):hover { color: var(--ivory); text-decoration-thickness: 2px; }
+.tips-body code { padding: 1px 6px; border-radius: 4px; background: #1C1F24; color: var(--text); font-size: .9em; }
+
+/* Tip cards: a heading and a short paragraph. */
+.tip-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.tip-grid:not(.tip-grid-three) > .tip-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tip-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tip-card { padding: 22px; border: 1px solid #52545D; border-radius: 10px; background: #2C3037; }
+.tip-card h3 { font: 600 1.2rem/1.35 var(--font-heading); color: var(--text); margin: 0 0 10px; }
+.tip-card p { color: var(--muted); font-size: .95rem; line-height: 1.75; margin: 0; }
+
+/* SafeSearch levels: Filter, Blur, Off. */
+.tip-levels { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.tip-levels li { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid #5C5165; border-radius: 10px; background: var(--surface-purple); }
+.tip-levels strong { font: 600 1.15rem/1.3 var(--font-heading); color: var(--text); }
+.tip-levels span { color: var(--muted); font-size: .95rem; line-height: 1.7; }
+
+/* Smaller headed blocks inside a section, with ordinary lists. */
+.tip-block { margin-top: 26px; }
+.tip-block:first-child { margin-top: 0; }
+.tip-block h3 { font: 600 1.25rem/1.35 var(--font-heading); color: var(--text); margin: 0 0 10px; }
+.tip-block p { max-width: 780px; margin: 0 0 12px; }
+.tip-block ul, .tip-block ol { display: grid; gap: 8px; margin: 0 0 12px; padding-left: 24px; max-width: 780px; }
+.tip-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 32px; }
+.tip-columns .tip-block { margin-top: 26px; }
+.tip-aside { color: var(--subtle); }
+.tips-body > p.tip-aside { margin: 8px 0 0; font-size: .92rem; }
+
+/* "Keep a record" list: bold lead-in, then the rest of the sentence. */
+.tip-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tip-list li { padding: 14px 18px; border: 1px solid #52545D; border-radius: 10px; background: #2C3037; }
+
+/* The under-18 note. */
+.tips-body > p.tip-callout { max-width: none; margin: 18px 0 0; padding: 12px 16px; border-left: 3px solid var(--violet-light); border-radius: 6px; background: var(--surface-purple); color: var(--muted); }
+
+/* StopNCII and Take It Down cards reuse the Get help resource cards. */
+.tips-section .resource-grid { margin: 4px 0 16px; }
+.resource-card h4 { font: 600 1.2rem/1.35 var(--font-heading); margin: 0 0 10px; color: var(--text); }
+
+@media (max-width: 980px) {
+  .tip-grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tip-grid-three > .tip-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 650px) {
+  .tip-grid, .tip-grid-three, .tip-levels, .tip-columns { grid-template-columns: 1fr; }
+  .tip-card { padding: 18px; }
+}
+
+/* On phones the seven jump links become compact rows, so they don't push the tips far down. */
+@media (max-width: 650px) {
+  .tips-quick-links .help-quick-link.help-quick-link { flex-basis: 100%; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 15px; }
+  .tips-quick-links .help-quick-number { flex: none; min-width: 1.4em; }
+  .tips-quick-links .help-quick-arrow { flex: none; margin: 0 0 0 auto; align-self: center; }
+}

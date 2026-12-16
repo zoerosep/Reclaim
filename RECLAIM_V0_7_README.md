@@ -5,16 +5,18 @@ Built on the existing v0.5 fullstack code **with the v0.6 dark UI files applied 
 ## What changed
 - Restrained low-saturation charcoal / dusty-plum / muted-teal page background, based on the last approved mockup. The existing cards, samples, demo copy, and evidence/reporting flow remain unchanged.
 - The app page hero title, intro, and three process labels are centered.
-- Header links: **App**, **Why it matters**, **Get help**. The botanical logo links home. Each is a distinct client-side page path (`/`, `/why-it-matters`, `/get-help`) with browser back/forward support.
+- Header links: **App**, **About** (the Why it matters page), **Get help**, **Search Tips**. The botanical logo links home. Each is a distinct client-side page path (`/`, `/why-it-matters`, `/get-help`, `/search-tips`) with browser back/forward support.
+- **Leave quickly** (top right of every page, or Shift three times within 5 seconds) covers the page and replaces it with an everyday Google search. It cannot erase browser history; the Search Tips page says so. See `frontend/src/lib/quickExit.js`.
 - Why it matters: five *sourced* stat cards with clear measurement labels, a sixth card linking to the demo, an About/mission block, and source links. The statistics do not all measure the same population.
 - Get help: a four-category index plus vetted external resources for emotional support, evidence/victim services, content removal and legal aid. Resources open in a new tab.
+- Search Tips: seven sections (before you search, SafeSearch, better results, face search, keeping a record, what to do next, leaving quickly) with jump links like Get help, and sources.
 
 ## Install from full project ZIP
 1. Make a backup / Git commit of your own existing project. Merge rather than overwriting team changes.
 2. Unzip `Reclaim_v0_7_Fullstack.zip`. Open `reclaim-fullstack-baseline` in VS Code.
 3. Start the Python backend as documented in the original `README.md`; seed the sample catalog if needed.
 4. `cd frontend && npm install && npm run dev`.
-5. Visit the Vite address and click App, Why it matters, Get help. Check browser back/forward and mobile layout.
+5. Visit the Vite address and click App, About, Get help, Search Tips. Check browser back/forward and mobile layout.
 
 ## Or apply the frontend-only patch
 `Reclaim_v0_7_Frontend_Patch.zip` contains just these paths:
