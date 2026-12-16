@@ -25,7 +25,7 @@ def basic(password, user='tester'):
 
 
 def test_pages_and_files_are_served_from_the_build(site):
-    for path in ('/', '/why-it-matters', '/get-help', '/some/old-link'):
+    for path in ('/', '/why-it-matters', '/get-help', '/search-tips', '/some/old-link'):
         reply = site.get(path)
         assert reply.status_code == 200 and '<div id="root">' in reply.text, path
     assert site.get('/assets/app.js').text == 'console.log("app")'
