@@ -46,3 +46,6 @@
 .report-content > .quiet-button { margin-top: 12px; }
 /* Instruction at the top of the add-by-hand form. */
 .save-panel p.manual-instruction { margin: 14px 0 0; color: var(--muted); font-size: var(--size-interface); line-height: 1.6; }
+/* Link to the Search Tips page, under the privacy note. */
+.self-search-tips { margin: 0 0 18px; color: var(--muted); font-size: var(--size-interface); line-height: 1.6; }
+.self-search-tips a { color: #D9C8E0; text-underline-offset: 3px; }

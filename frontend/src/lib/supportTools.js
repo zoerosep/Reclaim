@@ -53,7 +53,7 @@ export const SEARCH_ENGINES = [
   {
     id: 'pimeyes',
     name: 'PimEyes',
-    text: 'Searches by face. Use an ordinary photo of your own face. Seeing where a result comes from needs a paid plan.',
+    text: 'Searches by face. Use a photo of your own face. The free search shows which websites have matches; full links need a paid plan.',
     href: 'https://pimeyes.com/en',
   },
 ];
