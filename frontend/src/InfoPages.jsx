@@ -72,7 +72,7 @@ const FACT_GROUPS = [
     id: 'who',
     title: 'Who it affects',
     facts: [
-      { label: 'In the U.S.', value: '24%', source: 1, text: 'of U.S. adults have had intimate images taken, made, stolen, shared or threatened without their consent. Across 10 countries, it’s more than 1 in 5.' },
+      { label: 'In the U.S.', value: '24%', source: 1, text: 'of U.S. adults have had intimate images taken, made, stolen, shared or threatened without their consent. Across 10 countries, it’s more than 1 in 5.' },
       { label: 'Higher risk', value: '2×', source: 1, text: 'LGBTQ+ adults and adults under 35 were about twice as likely to experience it.' },
       { label: 'Deepfakes', value: '99%', source: 2, text: 'of people targeted in deepfake porn are women. Porn makes up 98% of all deepfake videos online.' },
     ],
@@ -101,6 +101,15 @@ const FACT_GROUPS = [
 // Sources the mission text cites, so the list can say so.
 const MISSION_SOURCES = [1, 4, 5, 9, 10];
 const factsCiting = id => FACT_GROUPS.flatMap(group => group.facts).filter(fact => fact.source === id).map(fact => fact.value);
+
+/**
+ * Fact text with its source number. The last word and the number never split across
+ * lines, so the number can't end up alone on a line of its own.
+ */
+function FactText({ text, source }) {
+  const at = text.lastIndexOf(' ');
+  return <>{text.slice(0, at + 1)}<span className="nowrap">{text.slice(at + 1)}<Cite id={source} /></span></>;
+}
 
 /** A numbered link to a source in the list at the bottom of the page. */
 function Cite({ id }) {
@@ -227,7 +236,7 @@ export function WhyItMattersPage({ onNavigate }) {
         {group.facts.map(fact => <article className={`fact-card${fact.lead ? ' fact-lead' : ''}`} key={fact.value}>
           <p className="fact-type">{fact.label}</p>
           <p className="fact-figure">{fact.value}</p>
-          <p className="fact-description">{fact.text}<Cite id={fact.source} /></p>
+          <p className="fact-description"><FactText text={fact.text} source={fact.source} /></p>
         </article>)}
       </div>
     </section>)}
