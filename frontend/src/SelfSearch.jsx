@@ -31,7 +31,7 @@ export default function SelfSearch({ onAddByHand, onNavigate }) {
       </ul>
       <span id={newTabId} hidden>Opens in a new tab.</span>
       <div className="self-search-next">
-        <p><strong>Found something?</strong> Keep the web address and your own notes in your vault. No image is saved.</p>
+        <p><strong>Found something?</strong> Keep the web address, your notes and any screenshots in your vault.</p>
         <button type="button" className="primary-button" onClick={onAddByHand}>Add what you found to the vault <span aria-hidden="true">↓</span></button>
       </div>
     </section>
