@@ -1,8 +1,9 @@
 /**
  * Hackathon demo vault. IndexedDB stores selected safe demo reference images as
- * Blobs and metadata, plus text-only records a person adds by hand (web address,
- * date and notes, never an image). IndexedDB is NOT encrypted at rest; do not
- * store real NCII. No network requests are made by this module.
+ * Blobs and metadata, plus records a person adds by hand (web address, date, notes,
+ * and any images they attach, kept as Blobs in `attachments`). IndexedDB is NOT
+ * encrypted at rest: anyone who can open this browser can see what is saved.
+ * No network requests are made by this module.
  */
 const DB_NAME = 'reclaim-demo-vault-v1';
 const STORE = 'evidence';

@@ -1,8 +1,7 @@
 /**
  * Records a person adds by hand: where they saw something, the web address,
- * the date and their own notes. No image is stored for these records.
- *
- * Everything here is plain text typed by the person. Nothing is sent anywhere.
+ * the date, their own notes, and any screenshots or images they choose to attach
+ * (see attachments.js). Nothing is sent anywhere.
  */
 import { PLATFORMS, isPlatform } from './reportingPlatforms.js';
 
@@ -14,7 +13,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isManualRecord = record => record?.recordType === 'manual';
 
-/** An Error that also names the form field(s) it is about: 'site', 'url', 'seenOn' or 'notes'. */
+/** An Error that also names the form field(s) it is about: 'site', 'url', 'seenOn', 'notes' or 'files'. */
 function fieldError(message, ...fields) {
   const error = new Error(message);
   error.fields = fields;
@@ -57,12 +56,15 @@ function sourceName(site, siteName) {
   return String(siteName ?? '').trim().slice(0, MANUAL_LIMITS.siteName) || 'Another website or app';
 }
 
-/** Build a vault record from the "add by hand" form. Throws a readable Error if it cannot be saved. */
-export function buildManualRecord({ site, siteName, url, seenOn, notes }, { id, now }) {
+/**
+ * Build a vault record from the "add by hand" form. Throws a readable Error if it cannot be saved.
+ * `attachments` are already checked by attachments.js (buildAttachments or restoreAttachments).
+ */
+export function buildManualRecord({ site, siteName, url, seenOn, notes }, { id, now, attachments = [] }) {
   if (!isPlatform(site) && site !== OTHER_SITE) throw fieldError('Choose where you found it.', 'site');
   const sourceUrl = cleanUrl(url);
   const cleanNotes = String(notes ?? '').trim().slice(0, MANUAL_LIMITS.notes);
-  if (!sourceUrl && !cleanNotes) throw fieldError('Add a web address or a note, so there is something to save.', 'url', 'notes');
+  if (!sourceUrl && !cleanNotes && !attachments.length) throw fieldError('Add a web address, a note or an image, so there is something to save.', 'url', 'notes');
   const sourcePlatform = sourceName(site, siteName);
   return {
     id, recordType: 'manual', demoOnly: false, sourceIsFictional: false,
@@ -75,15 +77,17 @@ export function buildManualRecord({ site, siteName, url, seenOn, notes }, { id, 
     matchingMethods: [], phashDistance: null, phashTier: null, embeddingCosine: null, exact: false,
     reviewStatus: 'added_by_hand', reportStatus: 'not_started', reportStatusUpdatedAt: null,
     queryDescription: null, notes: cleanNotes,
-    imageBlob: null, // By design: hand-added records never hold an image.
+    imageBlob: null, // Only sample matches use imageBlob. Images people add are in `attachments`.
+    attachments,
   };
 }
 
 /**
  * Rebuild a hand-added record that came out of a backup file, keeping only the
- * fields this app understands. Throws if the record is not usable.
+ * fields this app understands. `attachments` must already be checked with
+ * restoreAttachments(). Throws if the record is not usable.
  */
-export function restoreManualRecord(meta) {
+export function restoreManualRecord(meta, attachments = []) {
   const invalid = new Error('This backup contains a hand-added record that cannot be read.');
   if (!meta || typeof meta.id !== 'string' || !meta.id || meta.id.length > 100) throw invalid;
   const savedAt = typeof meta.discoveredAt === 'string' ? Date.parse(meta.discoveredAt) : NaN;
@@ -96,7 +100,7 @@ export function restoreManualRecord(meta) {
       url: typeof meta.sourceUrl === 'string' ? meta.sourceUrl : '',
       seenOn: typeof meta.seenOn === 'string' ? meta.seenOn : '',
       notes: typeof meta.notes === 'string' ? meta.notes : '',
-    }, { id: meta.id, now: new Date(savedAt).toISOString() });
+    }, { id: meta.id, now: new Date(savedAt).toISOString(), attachments });
   } catch { throw invalid; }
   if (REPORT_STATUSES.includes(meta.reportStatus)) record.reportStatus = meta.reportStatus;
   const updatedAt = typeof meta.reportStatusUpdatedAt === 'string' ? Date.parse(meta.reportStatusUpdatedAt) : NaN;
@@ -113,5 +117,6 @@ export function manualSummary(record) {
     `Date I saw it: ${record.seenOn || 'Not recorded'}`,
     `Saved in Reclaim: ${record.discoveredAt}`,
     record.notes ? `Notes: ${record.notes}` : '',
+    record.attachments?.length ? `Screenshots kept in Reclaim: ${record.attachments.map(a => a.name).join(', ')}` : '',
   ].filter(Boolean).join('\n');
 }

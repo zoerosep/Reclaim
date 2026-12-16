@@ -23,9 +23,10 @@ const example = {
 
 test('password-protected export restores metadata and explicitly saved demo blob', async () => {
   const packageBlob = await encryptEvidence([example], 'a-long-demo-passphrase');
-  const envelope = JSON.parse(await packageBlob.text());
-  assert.equal(envelope.algorithm, 'AES-256-GCM');
-  assert.ok(!JSON.stringify(envelope).includes('garden-original.png'));
+  const text = await packageBlob.text();
+  const header = JSON.parse(text.split('\n')[1]);
+  assert.equal(header.algorithm, 'AES-256-GCM');
+  assert.ok(!text.includes('garden-original.png'));
   const records = await decryptEvidence(packageBlob, 'a-long-demo-passphrase');
   assert.equal(records.length, 1);
   assert.equal(records[0].referenceFileName, 'garden-original.png');

@@ -39,7 +39,7 @@ test('notes alone are enough, and another website has no platform guide', () => 
 });
 
 test('an empty form, an unknown site or a bad date is refused', () => {
-  assert.throws(() => buildManualRecord({ site: 'x' }, stamp), /web address or a note/);
+  assert.throws(() => buildManualRecord({ site: 'x' }, stamp), /web address, a note or an image/);
   assert.throws(() => buildManualRecord({ site: '', notes: 'n' }, stamp), /Choose where/);
   assert.throws(() => buildManualRecord({ site: 'x', notes: 'n', seenOn: 'yesterday' }, stamp), /valid date/);
 });

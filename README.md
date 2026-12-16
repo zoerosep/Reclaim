@@ -196,7 +196,7 @@ The command-line image engine in `reclaim-fullstack-baseline/image-engine/` is n
 ## Search wider, add records by hand, prevention services (v0.9)
 
 - **Search the wider internet yourself:** buttons that open Google Lens, Yandex Images, TinEye and PimEyes in a new tab. Reclaim sends nothing to them.
-- **Add a record by hand:** save a web address, a date and your own notes in the vault with no image. Included in the encrypted `.reclaim` backup.
+- **Add a record by hand:** save a web address, a date, your own notes and any screenshots or images (PNG, JPEG, WebP, GIF, AVIF, BMP, TIFF or HEIC) in the vault. Each image gets a fingerprint; previews stay hidden. Everything, images included, goes into the encrypted `.reclaim` backup and is checked again on restore.
 - **Stop copies spreading:** every reporting guide links to StopNCII.org (18 or older in the image) and NCMEC's Take It Down (under 18 in the image).
 
 Details: `docs/EVIDENCE_AND_REPORTING.md`. Frontend unit tests: `node --test frontend/tests/*.test.js`.
