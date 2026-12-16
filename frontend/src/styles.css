@@ -309,6 +309,15 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline-colo
 .info-hero + .facts-section .facts-group-title { margin-top: 0; }
 .facts-caveat a { color: #D9C7E2; }
 .info-mission .mini-cta { margin-top: 8px; }
+/* A wide card that leads a group of facts. */
+.fact-card.fact-lead { grid-column: 1 / -1; min-height: unset; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: center; }
+.fact-lead .fact-type { grid-column: 1 / -1; }
+.fact-lead .fact-figure { margin: 0; }
+.fact-lead .fact-description { font-size: 1.05rem; max-width: 720px; }
+@media (max-width: 650px) {
+  .fact-card.fact-lead { display: block; }
+  .fact-lead .fact-figure { margin: 0 0 10px; }
+}
 .fact-cta { background: linear-gradient(130deg, #293139, #302B37); }
 .fact-cta h2 { font: 600 1.65rem/1.25 var(--font-heading); margin: 2px 0 12px; }
 .fact-cta p:not(.fact-type) { color: var(--muted); margin: 0 0 19px; font-size: .94rem; }
