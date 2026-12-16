@@ -46,7 +46,7 @@
 
 **Local means browser-specific.** IndexedDB normally persists between page refreshes in the same origin/browser/profile, but it can be cleared by the user, browser policies, private mode, or storage eviction. It is **not encrypted at rest** by this prototype. Back up the demo records before clearing browser data. Running on a different port/origin may create a separate storage location.
 
-**Exports are password-encrypted**, but this is not a security-audited archival product. The `.reclaim` package is not a standard ZIP: it is a JSON envelope of base64 ciphertext using AES-GCM with a passphrase-derived key (310,000 PBKDF2 iterations). It can be decrypted *through Reclaim's Restore UI*, not by double-clicking it or unzipping it. Losing the passphrase makes it unrecoverable. The decrypted package contains harmless demo image data and records; treat exported copies with care.
+**Exports are password-encrypted**, but this is not a security-audited archival product. The `.reclaim` package is not a standard ZIP. Version 2 (written since December 2026) is a short plain-text marker (`RECLAIM-BACKUP-2`), a JSON header with the salt and nonce, and the AES-256-GCM ciphertext; the header is bound to the ciphertext as additional authenticated data, so changing any byte makes the file refuse to open. The key comes from the passphrase (310,000 PBKDF2-SHA256 iterations). Inside, the records are JSON and every saved image is stored as raw bytes, which keeps backups with many screenshots small enough for phones. Version 1 files (a JSON envelope of base64 ciphertext) still restore. A package can be decrypted *through Reclaim's Restore UI*, not by double-clicking it or unzipping it. Losing the passphrase makes it unrecoverable. See `frontend/src/lib/secureExport.js`.
 
 **Image source preservation:** saving the matched reference preview does not constitute original web-page preservation. A production evidence pipeline should record capture context, original page URL, platform timestamps, download method, original bytes, appropriate metadata, and audit logs, and have evidence-collection procedures reviewed by counsel and qualified forensic practitioners. A file hash only indicates integrity after collection, not authenticity of the original website claim.
 
@@ -89,16 +89,21 @@ Three additions that make Reclaim useful even when its own search did not find a
 
 ### Records added by hand
 
-**Add a record by hand** (in the vault, and from the search panel) saves a text-only record:
+**Add a record by hand** (in the vault, and from the search panel) saves:
 
 - where it was found (Reddit, X, Snapchat, OnlyFans, or another website or app)
 - the web address, checked to be an ordinary `http`/`https` address
 - the date the person saw it (optional)
 - the person's own notes
+- screenshots or other images the person chooses (optional): up to 10 per record, 20 MB each, 150 MB across the vault
 
-At least a web address or a note is required. **No image is ever stored for these records.** The saved address is shown as text with a Copy button, not as a clickable link, so nobody is sent back to the content by accident. Logic lives in `frontend/src/lib/manualRecords.js`.
+At least a web address, a note or an image is required.
 
-Where it is kept: in this browser's IndexedDB on this device, like the rest of the vault. **It is not encrypted there**, so anyone who can open the browser profile could read it. The downloaded `.reclaim` backup *is* encrypted with the passphrase, and hand-added records are included in it. On restore, each hand-added record is rebuilt from the known fields only.
+**Images** (`frontend/src/lib/attachments.js`): PNG, JPEG, WebP, GIF, AVIF, BMP, TIFF, HEIC and HEIF. The type is worked out from each file's first bytes, so a renamed file (for example a PDF called `.png`) is refused; SVG, PDF and video are not accepted. Each image gets a SHA-256 fingerprint and the date it was added. Files are read in the browser and never sent to the Reclaim server. Previews stay hidden until the person reveals one; TIFF and HEIC may not preview in every browser, so each image also has **Save a copy** (an unprotected copy in the downloads folder) and **Remove**. **Add images** adds more to a saved record. The add-by-hand form tells people not to save images of themselves from when they were under 18 and points to the NCMEC CyberTipline. On restore, every image is checked again: it must still be an allowed image type and match its saved fingerprint, or nothing is restored.
+
+The saved address is shown as text with a Copy button, not as a clickable link, so nobody is sent back to the content by accident. Logic lives in `frontend/src/lib/manualRecords.js`.
+
+Where it is kept: in this browser's IndexedDB on this device, like the rest of the vault. **It is not encrypted there**, so anyone who can open the browser profile could read it and see its images. The downloaded `.reclaim` backup *is* encrypted with the passphrase, and hand-added records and their images are included in it. On restore, each hand-added record is rebuilt from the known fields only.
 
 A hand-added record opens the real reporting guide for its platform, without the "fictional" warnings, and offers **Copy my record summary**. For "another website or app" the guide points to Google's page on removing explicit personal images from Search results (that removes a result from Google Search, not from the website).
 
