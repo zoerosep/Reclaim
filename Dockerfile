@@ -2,9 +2,13 @@
 # Used by render.yaml. To try it locally:
 #   docker build -t reclaim .
 #   docker run --rm -p 10000:10000 reclaim      then open http://localhost:10000
+#
+# The base images are the official Docker images, pulled from Amazon's public copy of them
+# (public.ecr.aws/docker/library) rather than Docker Hub, which sometimes refuses or
+# rate-limits downloads from GitHub's and Render's build servers.
 
 # 1. Build the React website.
-FROM node:22-slim AS website
+FROM public.ecr.aws/docker/library/node:22-slim AS website
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -12,7 +16,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # 2. The Python server, which also serves the built website.
-FROM python:3.12-slim
+FROM public.ecr.aws/docker/library/python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
