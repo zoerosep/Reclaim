@@ -4,6 +4,7 @@ import { decryptEvidence, downloadBlob, encryptEvidence } from './lib/secureExpo
 import { PLATFORMS, PLATFORM_IDS, GENERAL_GUIDE, isPlatform, platformForRecord } from './lib/reportingPlatforms';
 import { MANUAL_LIMITS, OTHER_SITE, buildManualRecord, isManualRecord, manualSummary } from './lib/manualRecords';
 import { PREVENTION_TOOLS } from './lib/supportTools';
+import { ACCEPT_IMAGES, ATTACHMENT_LIMITS, IMAGE_TYPES, MAY_NOT_PREVIEW, buildAttachments, formatBytes, vaultAttachmentBytes } from './lib/attachments';
 import './reporting.css';
 
 // The fictional platform examples and their official reporting links live in
@@ -23,20 +24,26 @@ const statuses = [
   ['rejected', 'Request rejected'],
 ];
 
-function RecordPreview({ imageBlob, recordNumber }) {
+// Previews stay hidden until the person chooses to see one.
+function RecordPreview({ imageBlob, recordNumber, name, alt, compact = false }) {
   const previewId = useId();
   const [show, setShow] = useState(false);
   const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!show || !imageBlob) return undefined;
+    setFailed(false);
     const url = URL.createObjectURL(imageBlob);
     setSrc(url);
     return () => { URL.revokeObjectURL(url); setSrc(''); };
   }, [imageBlob, show]);
+  const target = name || `saved record ${recordNumber}`;
   return <div className="vault-preview">
-    <button type="button" className="quiet-button" aria-label={`${show ? 'Hide preview' : 'Reveal preview'}: saved record ${recordNumber}`} aria-expanded={show} aria-controls={previewId} onClick={() => setShow(v => !v)}>{show ? 'Hide preview' : 'Reveal preview'}</button>
+    <button type="button" className={`quiet-button${compact ? ' compact' : ''}`} aria-label={`${show ? 'Hide preview' : 'Reveal preview'}: ${target}`} aria-expanded={show} aria-controls={previewId} onClick={() => setShow(v => !v)}>{show ? 'Hide preview' : 'Reveal preview'}</button>
     <div id={previewId} hidden={!show || !src}>
-      {show && src && <div className="vault-preview"><img alt={`Demo image preview for saved record ${recordNumber}`} src={src} /></div>}
+      {show && src && (failed
+        ? <p className="attachment-no-preview">This browser can’t show a preview of this file type. Use “Save a copy” to open it with another app.</p>
+        : <div className="vault-preview"><img alt={alt || `Demo image preview for saved record ${recordNumber}`} src={src} onError={() => setFailed(true)} /></div>)}
     </div>
   </div>;
 }
@@ -96,8 +103,18 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
   const deleteButtonRefs = useRef(new Map());
   const pendingDeleteFocusRef = useRef(null);
   const pendingSelectionFocusRef = useRef(false);
-  // "Add a record by hand" form: text only, never an image.
+  // "Add a record by hand" form: what the person types, plus any images they choose.
   const [manualOpen, setManualOpen] = useState(false);
+  const [manualFiles, setManualFiles] = useState([]); // checked attachments, not saved yet
+  const [attachStatus, setAttachStatus] = useState('');
+  const manualFilePicker = useRef(null);
+  const manualFilesButtonRef = useRef(null);
+  const attachHintId = useId();
+  const attachWarningId = useId();
+  // "Add images" on a saved hand-added record.
+  const recordFilePicker = useRef(null);
+  const addImagesTargetRef = useRef(null);
+  const addImagesButtonRefs = useRef(new Map());
   const [manual, setManual] = useState(EMPTY_MANUAL);
   const [manualError, setManualError] = useState('');
   const [manualErrorFields, setManualErrorFields] = useState([]); // which fields the error is about
@@ -117,12 +134,12 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
 
   function openManual() {
     clearFeedback();
-    setManualError(''); setManualErrorFields([]);
+    setManualError(''); setManualErrorFields([]); setManualFiles([]); setAttachStatus('');
     pendingManualFocusRef.current = true;
     setManualOpen(true);
   }
   function closeManual() {
-    setManualOpen(false); setManual(EMPTY_MANUAL); setManualError(''); setManualErrorFields([]);
+    setManualOpen(false); setManual(EMPTY_MANUAL); setManualError(''); setManualErrorFields([]); setManualFiles([]); setAttachStatus('');
     window.requestAnimationFrame(() => addByHandButtonRef.current?.focus());
   }
   // A request from the search panel opens the form.
@@ -238,30 +255,95 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
     finally { setBusy(false); setActiveOperation(null); }
   }
 
+  function showManualError(err) {
+    setManualError(err.message);
+    const fields = err.fields || [];
+    setManualErrorFields(fields);
+    // Move to the first field that needs attention.
+    const FIELD_IDS = { site: 'manual-site', url: 'manual-url', seenOn: 'manual-date', notes: 'manual-notes', files: 'manual-files' };
+    if (fields.length) window.requestAnimationFrame(() => document.getElementById(FIELD_IDS[fields[0]])?.focus());
+  }
+
+  // Images chosen in the add-by-hand form are checked straight away (type, size, fingerprint).
+  async function chooseManualFiles(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = ''; // the picker keeps no copy
+    if (!files.length) return;
+    setManualError(''); setManualErrorFields([]); setAttachStatus('');
+    try {
+      const pendingBytes = manualFiles.reduce((sum, file) => sum + file.size, 0);
+      const added = await buildAttachments(files, { existing: manualFiles, vaultBytes: vaultAttachmentBytes(records) + pendingBytes });
+      setManualFiles(current => [...current, ...added]);
+      setAttachStatus(`${added.length} image${added.length === 1 ? '' : 's'} added. ${manualFiles.length + added.length} ready to save.`);
+    } catch (err) { showManualError(err); }
+  }
+
+  function removeManualFile(file) {
+    setManualFiles(current => current.filter(item => item.id !== file.id));
+    setAttachStatus(`${file.name} removed.`);
+    window.requestAnimationFrame(() => manualFilesButtonRef.current?.focus());
+  }
+
   async function saveManual(event) {
     event.preventDefault();
     if (busy) return;
     clearFeedback(); setManualError(''); setManualErrorFields([]);
     let record;
-    try { record = buildManualRecord(manual, { id: crypto.randomUUID(), now: new Date().toISOString() }); }
-    catch (err) {
-      setManualError(err.message);
-      const fields = err.fields || [];
-      setManualErrorFields(fields);
-      // Move to the first field that needs attention.
-      const FIELD_IDS = { site: 'manual-site', url: 'manual-url', seenOn: 'manual-date', notes: 'manual-notes' };
-      if (fields.length) window.requestAnimationFrame(() => document.getElementById(FIELD_IDS[fields[0]])?.focus());
-      return;
-    }
+    try { record = buildManualRecord(manual, { id: crypto.randomUUID(), now: new Date().toISOString(), attachments: manualFiles }); }
+    catch (err) { showManualError(err); return; }
     setBusy(true); setActiveOperation('save-manual');
     try {
       await saveEvidence(record);
       await refresh();
-      setManualOpen(false); setManual(EMPTY_MANUAL);
-      setNotice('Your record was saved in this browser. No image was saved.');
+      const count = manualFiles.length;
+      setManualOpen(false); setManual(EMPTY_MANUAL); setManualFiles([]); setAttachStatus('');
+      setNotice(count
+        ? `Your record and ${count} image${count === 1 ? '' : 's'} were saved in this browser.`
+        : 'Your record was saved in this browser.');
       window.requestAnimationFrame(() => savedEvidenceHeadingRef?.current?.focus());
     } catch (err) { setManualError(err.message); }
     finally { setBusy(false); setActiveOperation(null); }
+  }
+
+  // "Add images" on a saved hand-added record.
+  function startAddImages(record) {
+    clearFeedback();
+    addImagesTargetRef.current = record.id;
+    recordFilePicker.current?.click();
+  }
+  async function addImagesToRecord(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    const record = records.find(item => item.id === addImagesTargetRef.current);
+    if (!files.length || !record) return;
+    clearFeedback(); setBusy(true);
+    try {
+      const added = await buildAttachments(files, { existing: record.attachments || [], vaultBytes: vaultAttachmentBytes(records) });
+      await saveEvidence({ ...record, attachments: [...(record.attachments || []), ...added] });
+      await refresh();
+      setNotice(`${added.length} image${added.length === 1 ? '' : 's'} added to “${record.referenceFileName}”.`);
+    } catch (err) { setVaultError(err.message); }
+    finally {
+      setBusy(false);
+      window.requestAnimationFrame(() => addImagesButtonRefs.current.get(record.id)?.focus());
+    }
+  }
+
+  function saveAttachmentCopy(attachment) {
+    clearFeedback();
+    downloadBlob(attachment.blob, attachment.name);
+    setNotice(`An unprotected copy of “${attachment.name}” was saved to your downloads.`);
+  }
+
+  async function removeAttachment(record, attachment) {
+    if (!window.confirm(`Remove the image “${attachment.name}” from this record? This cannot be undone unless it is in a backup you downloaded.`)) return;
+    clearFeedback();
+    try {
+      await saveEvidence({ ...record, attachments: (record.attachments || []).filter(item => item.id !== attachment.id) });
+      await refresh();
+      setNotice(`“${attachment.name}” was removed from this record.`);
+      window.requestAnimationFrame(() => addImagesButtonRefs.current.get(record.id)?.focus());
+    } catch (err) { setVaultError(err.message); }
   }
 
   async function copyAddress(record) {
@@ -342,6 +424,9 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
         'Invalid demonstration evidence record.',
         'This backup contains a hand-added record that cannot be read.',
         'Import contains an unsupported image format.',
+        'This backup is larger than Reclaim can restore (200 MB).',
+        'This backup contains an image that cannot be read.',
+        'An image in this backup does not match its saved fingerprint, so the backup was not restored.',
       ];
       if (fileErrors.includes(err.message)) {
         setValidationError({ message: err.message, fields: ['file'], invalidFields: ['file'] });
@@ -389,7 +474,7 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
   return <div id="evidence-workspace" className="evidence-workspace">
     <section className="panel vault-panel" data-scroll-reveal>
       <div className="panel-head"><span className="step">03</span><div><h2 ref={savedEvidenceHeadingRef} tabIndex={-1}>Saved evidence</h2><p>Keep the matches you choose, or add what you found yourself. Previews stay hidden until you open them.</p></div></div>
-      <p className="vault-warning"><strong>Demo safety note:</strong> Saved items stay on this device, but they are not encrypted in this browser. Only use sample images. A possible match is not proof of distribution.</p>
+      <p className="vault-warning"><strong>Demo safety note:</strong> Saved items stay on this device, but they are not encrypted in this browser, so anyone who can open it can see them, including images you add. While testing, use sample images only. A possible match is not proof of distribution.</p>
       {selectedResult && <div className="save-panel">
         <div className="save-head"><div><span className="section-kicker purple">SELECTED IMAGE</span><h3>{selectedResult.label}</h3><p>File: {selectedResult.file_name || (selectedResult.demo_url || '').split('/').pop()} • {selectedResult.matching_methods.join(' + ')} {selectedResult.phash_distance != null ? `• pHash ${selectedResult.phash_distance}/64` : ''}</p></div><button className="quiet-button" onClick={finishSelection}>Cancel</button></div>
         <label className="field-label" htmlFor="source-type">Where was this found? (demo)</label>
@@ -405,8 +490,8 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
         <div className="save-actions"><button className="primary-button" onClick={saveSelected} disabled={busy}>{activeOperation === 'save' ? 'Saving…' : 'Save image + details locally'}</button><span>Only this sample match is saved, not the image you searched with.</span></div>
       </div>}
       {manualOpen && !selectedResult && <form className="save-panel manual-panel" aria-labelledby={manualHeadingId} onSubmit={saveManual} noValidate>
-        <div className="save-head"><div><span className="section-kicker steel">ADD BY HAND</span><h3 id={manualHeadingId}>Record something you found yourself</h3><p>Use this when you found something outside Reclaim, for example with one of the search engines above. Only what you type is saved. No image is saved.</p></div><button type="button" className="quiet-button" onClick={closeManual}>Cancel</button></div>
-        <p className="manual-instruction" id={manualInstructionId}>Choose where you found it, then add a web address, a note, or both.</p>
+        <div className="save-head"><div><span className="section-kicker steel">ADD BY HAND</span><h3 id={manualHeadingId}>Record something you found yourself</h3><p>Use this when you found something outside Reclaim, for example with one of the search engines above. Only what you type and the images you choose are saved.</p></div><button type="button" className="quiet-button" onClick={closeManual}>Cancel</button></div>
+        <p className="manual-instruction" id={manualInstructionId}>Choose where you found it, then add at least one of these: a web address, a note or an image.</p>
         <label className="field-label" htmlFor="manual-site">Where did you find it? (required)</label>
         <select id="manual-site" ref={manualSiteRef} required value={manual.site} onChange={event => setManualField('site', event.target.value)} {...manualFieldProps('site')}>
           <option value="">Choose one…</option>
@@ -423,7 +508,20 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
         <input id="manual-date" type="date" max={todayLocal()} value={manual.seenOn} onChange={event => setManualField('seenOn', event.target.value)} {...manualFieldProps('seenOn')}/>
         <label className="field-label" htmlFor="manual-notes">Your notes</label>
         <textarea id="manual-notes" maxLength={MANUAL_LIMITS.notes} rows="4" value={manual.notes} onChange={event => setManualField('notes', event.target.value)} placeholder="For example: the username that posted it, what the post said, or who you have told." {...manualFieldProps('notes', [manualInstructionId])}/>
-        <p className="manual-privacy">This stays in this browser on this device. Reclaim does not send it anywhere. It is not encrypted here, so someone who can open this browser could read it. The backup file you download below is password-protected.</p>
+        <div className="attach-field">
+          <span className="field-label" id="manual-files-label">Screenshots or images (optional)</span>
+          <p className="attach-hint" id={attachHintId}>Up to {ATTACHMENT_LIMITS.perRecord} images, 20 MB each: PNG, JPEG, WebP, GIF, AVIF, BMP, TIFF or HEIC. They stay in this browser and are not sent anywhere. Previews stay hidden.</p>
+          <p className="attach-warning" id={attachWarningId}>If you were under 18 in an image, don’t save it here. Record the web address and report it to <a href="https://report.cybertip.org/" target="_blank" rel="noopener noreferrer" aria-describedby={newTabDescriptionId}>NCMEC’s CyberTipline <span aria-hidden="true">↗</span></a> instead.</p>
+          <input hidden ref={manualFilePicker} type="file" multiple accept={ACCEPT_IMAGES} onChange={chooseManualFiles} />
+          <button type="button" id="manual-files" ref={manualFilesButtonRef} className="outlined-button" aria-labelledby="manual-files-label manual-files" aria-describedby={[attachHintId, attachWarningId, manualErrorFields.includes('files') ? manualErrorId : null].filter(Boolean).join(' ')} onClick={() => manualFilePicker.current?.click()} disabled={busy || manualFiles.length >= ATTACHMENT_LIMITS.perRecord}>Choose images</button>
+          {manualFiles.length > 0 && <ul className="attach-list" aria-label="Images ready to save">{manualFiles.map(file => <li key={file.id}>
+            <span className="attach-name">{file.name}</span>
+            <small>{IMAGE_TYPES[file.type]} · {formatBytes(file.size)}</small>
+            <button type="button" className="quiet-button compact remove" aria-label={`Remove ${file.name}`} onClick={() => removeManualFile(file)}>Remove</button>
+          </li>)}</ul>}
+          <span className="visually-hidden" role="status">{attachStatus}</span>
+        </div>
+        <p className="manual-privacy">This stays in this browser on this device. Reclaim does not send it anywhere. It is not encrypted here, so someone who can open this browser could read it and see any images. The backup file you download below is password-protected.</p>
         {manualError && <p id={manualErrorId} className="error" role="alert">{manualError}</p>}
         <div className="save-actions"><button type="submit" className="primary-button" disabled={busy}>{activeOperation === 'save-manual' ? 'Saving…' : 'Save record'}</button></div>
       </form>}
@@ -443,17 +541,35 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
           else deleteButtonRefs.current.delete(record.id);
         }} aria-label={`Delete: saved record ${index + 1}`} onClick={() => removeRecord(record)}>Delete</button></div>
         {byHand
-          ? <div className="evidence-metadata"><span><b>Where</b>{record.sourcePlatform}</span><span><b>Date seen</b>{formatDay(record.seenOn)}</span><span><b>Saved here</b>{formatDate(record.discoveredAt)}</span><span><b>Image</b>None saved</span><span><b>Reporting</b>{reportingLabel}</span></div>
+          ? <div className="evidence-metadata"><span><b>Where</b>{record.sourcePlatform}</span><span><b>Date seen</b>{formatDay(record.seenOn)}</span><span><b>Saved here</b>{formatDate(record.discoveredAt)}</span><span><b>Images</b>{record.attachments?.length ? `${record.attachments.length} saved` : 'None saved'}</span><span><b>Reporting</b>{reportingLabel}</span></div>
           : <div className="evidence-metadata"><span><b>Source</b>{record.sourcePlatform}</span><span><b>Recorded</b>{formatDate(record.discoveredAt)}</span><span><b>Matching</b>{record.matchingMethods.join(', ')}</span><span><b>pHash</b>{record.phashDistance == null ? 'Not used' : `${record.phashDistance} / 64`}</span><span><b>Review</b>Unverified lead</span><span><b>Reporting</b>{reportingLabel}</span></div>}
-        {byHand
-          ? <details className="metadata-details" open><summary>Web address and notes</summary>
+        {byHand && <details className="metadata-details" open><summary>Web address and notes</summary>
             {record.sourceUrl
               ? <p className="manual-address">Web address: <code>{record.sourceUrl}</code> <button type="button" className="quiet-button compact" aria-label={`Copy web address: saved record ${index + 1}`} onClick={() => copyAddress(record)}>Copy</button></p>
               : <p>Web address: Not recorded</p>}
             <p className="manual-notes">Notes: {record.notes || 'None'}</p>
-          </details>
-          : <details className="metadata-details"><summary>File integrity and notes</summary><p>Reference SHA-256: <code>{record.referenceSha256 || 'Not available'}</code></p>{record.sourceIsFictional && <p>Fictional source URL (do not use as evidence): <code>{record.sourceUrl}</code></p>}{record.sourceKind === 'unsplash' && /^https:\/\/unsplash\.com\//.test(record.sourceUrl || '') && <p>Found at: <a href={record.sourceUrl} target="_blank" rel="noopener noreferrer">{record.sourceUrl}</a></p>}<p>Notes: {record.notes || 'None'}</p></details>}
-        <div className="vault-record-actions">{record.imageBlob && <RecordPreview imageBlob={record.imageBlob} recordNumber={index + 1}/>}{(record.sourceIsFictional || byHand) && <button className="outlined-button" aria-label={`Reporting guide: saved record ${index + 1}`} onClick={() => {
+          </details>}
+        {byHand && record.attachments?.length > 0 && <div className="attachment-block">
+          <h4>Images ({record.attachments.length})</h4>
+          <p className="attach-hint">Previews stay hidden until you open them. “Save a copy” puts an unprotected copy in your downloads.</p>
+          <ul className="attachment-list">{record.attachments.map(attachment => <li key={attachment.id} className="attachment-item">
+            <div className="attachment-info">
+              <strong>{attachment.name}</strong>
+              <small>{IMAGE_TYPES[attachment.type] || 'Image'} · {formatBytes(attachment.size)} · added {formatDate(attachment.addedAt)}{MAY_NOT_PREVIEW.has(attachment.type) ? ' · preview may not show in this browser' : ''}</small>
+              <details className="attachment-fingerprint"><summary>Fingerprint (SHA-256)</summary><code>{attachment.sha256}</code></details>
+            </div>
+            <div className="attachment-actions">
+              <RecordPreview imageBlob={attachment.blob} name={attachment.name} alt={`Your saved image: ${attachment.name}`} compact />
+              <button type="button" className="quiet-button compact" aria-label={`Save a copy: ${attachment.name}`} onClick={() => saveAttachmentCopy(attachment)}>Save a copy</button>
+              <button type="button" className="quiet-button compact remove" aria-label={`Remove image: ${attachment.name}`} onClick={() => removeAttachment(record, attachment)}>Remove</button>
+            </div>
+          </li>)}</ul>
+        </div>}
+        {!byHand && <details className="metadata-details"><summary>File integrity and notes</summary><p>Reference SHA-256: <code>{record.referenceSha256 || 'Not available'}</code></p>{record.sourceIsFictional && <p>Fictional source URL (do not use as evidence): <code>{record.sourceUrl}</code></p>}{record.sourceKind === 'unsplash' && /^https:\/\/unsplash\.com\//.test(record.sourceUrl || '') && <p>Found at: <a href={record.sourceUrl} target="_blank" rel="noopener noreferrer">{record.sourceUrl}</a></p>}<p>Notes: {record.notes || 'None'}</p></details>}
+        <div className="vault-record-actions">{record.imageBlob && <RecordPreview imageBlob={record.imageBlob} recordNumber={index + 1}/>}{byHand && <button type="button" className="quiet-button" ref={node => {
+          if (node) addImagesButtonRefs.current.set(record.id, node);
+          else addImagesButtonRefs.current.delete(record.id);
+        }} aria-label={`Add images: saved record ${index + 1}`} disabled={busy || (record.attachments?.length || 0) >= ATTACHMENT_LIMITS.perRecord} onClick={() => startAddImages(record)}>Add images</button>}{(record.sourceIsFictional || byHand) && <button className="outlined-button" aria-label={`Reporting guide: saved record ${index + 1}`} onClick={() => {
           setReportId(record.id);
           window.requestAnimationFrame(() => {
             document.getElementById('report-hub')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -462,7 +578,7 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
         }}>Reporting guide</button>}</div>
       </article>; })}</div> : <div className="vault-empty">Nothing saved yet. Matches you choose to keep, and records you add by hand, will appear here.</div>}
       <div className="export-box">
-        <div><span className="section-kicker steel">KEEP A COPY</span><h3>Download a protected backup</h3><p>Save your selected sample images, match details and hand-added records in a password-protected file on your device.</p></div>
+        <div><span className="section-kicker steel">KEEP A COPY</span><h3>Download a protected backup</h3><p>Save your selected sample images, match details, hand-added records and their images in a password-protected file on your device.</p></div>
         <div className="vault-passwords"><label>Export passphrase (12+ characters)<input autoComplete="new-password" type="password" {...validationProps('export')} value={password} onChange={e => { setPassword(e.target.value); clearFieldValidation('export'); }}/></label><label>Repeat passphrase<input autoComplete="new-password" type="password" {...validationProps('confirm')} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); clearFieldValidation('confirm'); }}/></label></div>
         <button className="primary-button export-button" onClick={exportVault} disabled={!records.length || busy}>Download encrypted .reclaim file</button>
         <details className="import-details"><summary id="backup-import-label">Restore a backup</summary><p id="backup-import-warning">Restoring replaces everything saved here, after you confirm.</p><input ref={importPicker} aria-labelledby="backup-import-label" {...validationProps('file')} aria-describedby={['backup-import-warning', validationProps('file')['aria-describedby']].filter(Boolean).join(' ')} type="file" accept=".reclaim,application/octet-stream" onChange={e => { setImportFile(e.target.files?.[0] || null); clearFieldValidation('file'); }}/><label>Backup passphrase<input type="password" autoComplete="off" {...validationProps('import')} value={importPassword} onChange={e => { setImportPassword(e.target.value); clearFieldValidation('import'); }}/></label><button className="outlined-button" disabled={busy || !importFile} onClick={importVault}>Import encrypted backup</button></details>
@@ -472,6 +588,7 @@ export default function EvidenceWorkspace({ selectedResult, queryLabel, clearSel
       {notice && <p className="vault-notice" aria-hidden="true">{notice}</p>}
       <span role="status" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>{activeOperation === 'export' ? 'Preparing backup…' : activeOperation === 'import' ? 'Restoring backup…' : notice}</span>
     </section>
+    <input hidden ref={recordFilePicker} type="file" multiple accept={ACCEPT_IMAGES} onChange={addImagesToRecord} />
     <section id="report-hub" className="panel reporting-panel" data-scroll-reveal>
       <div className="panel-head"><span className="step">04</span><div><h2 ref={reportingHeadingRef} tabIndex={-1}>Reporting options</h2><p>See the official reporting steps for a record you saved. Reclaim opens each platform's own page. It never sends a report for you.</p></div></div>
       {reportPlatform ? <div className="report-content">

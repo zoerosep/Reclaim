@@ -49,3 +49,30 @@
 /* Link to the Search Tips page, under the privacy note. */
 .self-search-tips { margin: 0 0 18px; color: var(--muted); font-size: var(--size-interface); line-height: 1.6; }
 .self-search-tips a { color: #D9C8E0; text-underline-offset: 3px; }
+
+/* Images attached to a hand-added record: the form's picker, and the list on a saved record. */
+.attach-field { margin-top: 20px; }
+.attach-field .field-label { display: block; }
+.save-panel p.attach-hint, .attachment-block p.attach-hint { margin: 6px 0 0; color: var(--muted); font-size: var(--size-meta); line-height: 1.6; }
+.save-panel p.attach-warning { margin: 10px 0 12px; padding: 8px 12px; border-left: 3px solid var(--violet-light); border-radius: 5px; background: var(--surface-purple); color: var(--muted); font-size: var(--size-meta); line-height: 1.6; }
+.attach-warning a { color: var(--violet-light); }
+.attach-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.attach-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.attach-name { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.attach-list small, .attachment-info small { color: var(--subtle); font-size: var(--size-meta); }
+.attach-list .quiet-button.compact { margin-left: auto; }
+.attachment-block { margin-top: 14px; }
+.attachment-block h4 { font: 600 1.05rem/1.3 var(--font-heading); color: var(--text); margin: 0; }
+.attachment-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.attachment-item { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.attachment-info { display: grid; gap: 2px; min-width: 0; }
+.attachment-info strong { color: var(--text); overflow-wrap: anywhere; }
+.attachment-fingerprint summary { color: var(--muted); font-size: var(--size-meta); width: fit-content; }
+.attachment-fingerprint code { display: block; margin-top: 4px; font-size: .78rem; overflow-wrap: anywhere; }
+.attachment-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.attachment-actions .quiet-button.compact { margin-left: 0; vertical-align: top; min-height: 36px; }
+.attachment-actions .vault-preview .quiet-button.compact { margin-left: 0; }
+.attachment-no-preview { margin: 8px 0 0; color: var(--muted); font-size: var(--size-meta); }
+/* A chosen backup file's long name must not make the page scroll sideways on small phones. */
+.export-box > *, .import-details { min-width: 0; }
+.import-details input[type=file] { max-width: 100%; }

@@ -126,8 +126,8 @@ export default function SearchTipsPage({ onNavigate }) {
           <li><strong>Screenshot the search results,</strong> then visit each site whenever possible and screenshot the page where the image appears.</li>
           <li><strong>Show the web address and the date</strong> in each screenshot if you can, for example with the address bar and your device’s clock visible.</li>
           <li><strong>Save the details:</strong> the exact web address, the date and time you saw it, and any username, caption or comments that go with it.</li>
-          <li><strong>Add each place to your <a href="/#evidence-workspace" onClick={go('/#evidence-workspace')}>Reclaim vault</a>.</strong> Choose “Add a record by hand” to save the web address, the date and your notes. When you’re ready to report, the reporting guide lets you copy these details straight into a platform’s form.</li>
-          <li><strong>Keep your screenshots somewhere private,</strong> like a folder only you can open. Reclaim’s downloaded backup is protected with a passphrase, but screenshots saved on your device are not part of it.</li>
+          <li><strong>Add each place to your <a href="/#evidence-workspace" onClick={go('/#evidence-workspace')}>Reclaim vault</a>.</strong> Choose “Add a record by hand” to save the web address, the date, your notes and your screenshots. When you’re ready to report, the reporting guide lets you copy these details straight into a platform’s form.</li>
+          <li><strong>Keep your screenshots somewhere private.</strong> Screenshots you add to a record are included in Reclaim’s downloaded backup, which is protected with a passphrase. Copies left in your photos or downloads folder are not protected.</li>
           <li><strong>Don’t contact or reply to the person who posted it.</strong> If you want to take action against them, speak to an advocate, a lawyer or the police <strong><em>first</em></strong>.</li>
         </ul>
         <p className="tip-callout" role="note">If you were under 18 in the image, record the web address and report it to <ExternalLink href="https://report.cybertip.org/">NCMEC’s CyberTipline</ExternalLink>.</p>
