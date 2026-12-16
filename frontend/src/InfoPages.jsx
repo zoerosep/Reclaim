@@ -1,44 +1,104 @@
 import { useId } from 'react';
 
 // Separate, informational pages. No uploaded files or search results are sent from these pages.
-// Sources and support organizations were checked on November 11, 2026.
-const STATS = [
+// Support organizations were checked on November 11, 2026.
+// About page facts and sources were checked against each source on December 16, 2026.
+// Each fact names its source by id; the mission text cites them too.
+const SOURCES = [
   {
-    value: '1 in 12',
-    category: 'Image-based abuse',
-    text: 'Adult social media users who have experienced nonconsensual distribution of intimate images.',
-    sourceLabel: 'Cyber Civil Rights Initiative, Fast Facts',
-    url: 'https://cybercivilrights.org/',
+    id: 1,
+    label: 'Umbach, Henry & Beard (2025), Prevalence and Impacts of Image-Based Sexual Abuse Victimization: A Multinational Study',
+    detail: 'Survey of more than 16,000 adults in 10 countries, including the U.S.',
+    url: 'https://arxiv.org/abs/2503.04988',
   },
   {
-    value: '1 in 8',
-    category: 'Image-based abuse',
-    text: 'Adult social media users who have been targets of nonconsensual distribution of intimate images.',
-    sourceLabel: 'Cyber Civil Rights Initiative, Fast Facts',
-    url: 'https://cybercivilrights.org/',
+    id: 2,
+    label: 'Security Hero, 2023 State of Deepfakes',
+    detail: 'Analysis of 95,820 deepfake videos found online.',
+    url: 'https://www.securityhero.io/state-of-deepfakes/',
   },
   {
-    value: '41%',
-    category: 'Online harassment, broadly',
-    text: 'Of U.S. adults surveyed had experienced at least one measured form of online harassment.',
-    sourceLabel: 'Pew Research Center, The State of Online Harassment (2021; 2020 survey)',
-    url: 'https://www.pewresearch.org/internet/2021/01/13/the-state-of-online-harassment/',
+    id: 3,
+    label: 'Henry, Powell & Flynn (2017), Not Just “Revenge Pornography”: Australians’ Experiences of Image-Based Abuse',
+    detail: 'National survey of 4,274 people aged 16 to 49.',
+    url: 'https://www.1800respect.org.au/sites/default/files/2020-08/revenge_pornography_report_2017.pdf',
   },
   {
-    value: '25%',
-    category: 'Online harassment, broadly',
-    text: 'Of U.S. adults surveyed reported a more severe form, such as stalking or sexual harassment.',
-    sourceLabel: 'Pew Research Center, The State of Online Harassment (2021; 2020 survey)',
-    url: 'https://www.pewresearch.org/internet/2021/01/13/the-state-of-online-harassment/',
+    id: 4,
+    label: 'Cyber Civil Rights Initiative, End Revenge Porn survey statistics',
+    detail: 'Online survey from 2012 to 2013: 1,606 people who chose to take part, 361 of them victims.',
+    url: 'https://www.endrevengeporn.org/main_2013/wp-content/uploads/2014/12/RPStatistics.pdf',
   },
   {
-    value: '75%',
-    category: 'Online harassment, broadly',
-    text: 'Of online-harassment targets said their most recent experience happened on social media.',
-    sourceLabel: 'Pew Research Center, The State of Online Harassment (2021; 2020 survey)',
-    url: 'https://www.pewresearch.org/internet/2021/01/13/characterizing-peoples-most-recent-online-harassment-experience/',
+    id: 5,
+    label: 'SWGfL, Record surge in intimate image abuse reports to the Revenge Porn Helpline (2024 annual report)',
+    detail: 'The UK’s helpline for adults affected by intimate image abuse.',
+    url: 'https://swgfl.org.uk/magazine/record-surge-in-intimate-image-abuse-reports-to-the-revenge-porn-helpline/',
+  },
+  {
+    id: 6,
+    label: 'SWGfL, Revenge Porn Helpline handles record number of cases in 2025',
+    detail: 'The helpline’s 2025 annual report.',
+    url: 'https://swgfl.org.uk/magazine/revenge-porn-helpline-handles-record-number-of-cases-in-2025/',
+  },
+  {
+    id: 7,
+    label: 'National Center for Missing & Exploited Children (2026), New sextortion data: over 100 reports received daily in 2025',
+    detail: 'Reports to NCMEC about children and teens.',
+    url: 'https://us.missingkids.org/blog/2026/ncmec-releases-new-sextortion-data-2025',
+  },
+  {
+    id: 8,
+    label: '“That Experience Still Haunts Me to This Day”: A Multi-Country Survey of AI-Image Based Sexual Abuse Victimization, International Journal of Human-Computer Interaction (2026)',
+    detail: 'Survey of 7,230 adults in Australia, the UK and the U.S., July to August 2024.',
+    url: 'https://research.google/pubs/that-experience-still-haunts-me-to-this-day-a-multi-country-survey-of-ai-image-based-sexual-abuse-victimization/',
+  },
+  {
+    id: 9,
+    label: 'Federal Trade Commission (May 2026), FTC begins enforcing the Take It Down Act',
+    detail: 'The U.S. law’s 48-hour removal rule for platforms.',
+    url: 'https://www.ftc.gov/news-events/news/press-releases/2026/05/ftc-begins-enforcing-take-it-down-act',
   },
 ];
+
+const FACT_GROUPS = [
+  {
+    id: 'who',
+    title: 'Who it affects',
+    facts: [
+      { label: 'In the U.S.', value: '24%', source: 1, text: 'of U.S. adults have had intimate images taken, made, stolen, shared or threatened without their consent. Across 10 countries, it’s more than 1 in 5.' },
+      { label: 'Higher risk', value: '2×', source: 1, text: 'LGBTQ+ adults and adults under 35 were about twice as likely to experience it.' },
+      { label: 'Deepfakes', value: '99%', source: 2, text: 'of people targeted in deepfake porn are women. Porn makes up 98% of all deepfake videos online.' },
+    ],
+  },
+  {
+    id: 'harm',
+    title: 'What it does to people',
+    facts: [
+      { label: 'Threats alone', value: '80%', source: 3, text: 'of people threatened with having their images shared reported distress at the level of moderate to severe depression or anxiety.' },
+      { label: 'Suicidal thoughts', value: '51%', source: 4, text: 'of victims in a U.S. survey had suicidal thoughts because of the abuse. 93% reported significant emotional distress.' },
+      { label: 'It comes back', value: '61,213', source: 5, text: 'images from past cases that the UK’s Revenge Porn Helpline was still reporting for removal in 2024, 260% more than in 2023.' },
+    ],
+  },
+  {
+    id: 'growth',
+    title: 'How fast it’s growing',
+    facts: [
+      { label: 'Record demand', value: '25,000', source: 6, text: 'Nearly this many reports reached the UK’s Revenge Porn Helpline in 2025, its busiest year since it opened in 2015.' },
+      { label: 'Children and teens', value: '137 a day', source: 7, text: 'reports of financial sextortion of children and teens reached NCMEC in 2025: more than 50,000 in all, up from over 36,000 in 2024.' },
+      { label: 'AI-generated', value: '7%', source: 8, text: 'of adults surveyed in the U.S., UK and Australia in 2024 had been targeted with AI-generated intimate images.' },
+    ],
+  },
+];
+
+// Sources the mission text cites, so the list can say so.
+const MISSION_SOURCES = [1, 3, 5, 9];
+const factsCiting = id => FACT_GROUPS.flatMap(group => group.facts).filter(fact => fact.source === id).map(fact => fact.value);
+
+/** A numbered link to a source in the list at the bottom of the page. */
+function Cite({ id }) {
+  return <sup className="cite"><a href={`#source-${id}`} aria-label={`Source ${id}`}>{id}</a></sup>;
+}
 
 const HELP_GROUPS = [
   {
@@ -152,40 +212,43 @@ export function NotFoundPage({ onNavigate }) {
 
 export function WhyItMattersPage({ onNavigate }) {
   return <div className="info-page">
-    <InfoHeader title="Why Reclaim matters" subtitle="Nonconsensual image sharing can reach far beyond the original post. Understanding the scope is one part of making tools and support easier to find." />
+    <InfoHeader title="Why Reclaim matters" subtitle="Image-based sexual abuse, often called “revenge porn,” means intimate images taken, made, shared or threatened without consent. It is common, it is devastating, and it is growing." />
 
-    <section className="facts-section" aria-label="Five statistics about image-based abuse and online harassment">
+    {FACT_GROUPS.map(group => <section className="facts-section" key={group.id} aria-labelledby={`facts-${group.id}`}>
+      <h2 className="facts-group-title" id={`facts-${group.id}`}>{group.title}</h2>
       <div className="facts-grid" data-scroll-reveal>
-        {STATS.map((stat, i) => <article className="fact-card" key={i}>
-          <p className="fact-type">{stat.category}</p>
-          <p className="fact-figure">{stat.value}</p>
-          <p className="fact-description">{stat.text}<sup><a href={`#source-${i+1}`} aria-label={`Read source ${i+1}`}>{i+1}</a></sup></p>
+        {group.facts.map(fact => <article className="fact-card" key={fact.value}>
+          <p className="fact-type">{fact.label}</p>
+          <p className="fact-figure">{fact.value}</p>
+          <p className="fact-description">{fact.text}<Cite id={fact.source} /></p>
         </article>)}
-        <article className="fact-card fact-cta">
-          <p className="fact-type">Explore the project</p>
-          <h2>From awareness to options.</h2>
-          <p>See how our demo approaches discovery, review, saving and reporting.</p>
-          <a href="/" onClick={event => onNavigate?.(event, '/')} className="mini-cta">Open the app <span aria-hidden="true">→</span></a>
-        </article>
       </div>
-    </section>
+    </section>)}
+    <p className="facts-caveat">Each study measured this in its own way, in different places and years, so the figures can’t be compared directly. These facts can be hard to read. If you need support, call or text 988 in the U.S., or see <a href="/get-help" onClick={event => onNavigate?.(event, '/get-help')}>Get help</a>.</p>
 
     <section className="panel info-mission" aria-labelledby="mission-title" data-scroll-reveal>
       <div className="info-mission-text">
         <p className="section-kicker purple">About / our mission</p>
-        <h2 id="mission-title">Privacy, agency, and practical next steps.</h2>
-        <p>Reclaim is a hackathon project exploring how people could find possible image matches, choose what information to keep, and access reporting guidance and support resources.</p>
-        <p>The experience is designed around choice. Possible matches are for people to review, not conclusions made on their behalf.</p>
+        <h2 id="mission-title">Finding the images shouldn’t be one more burden.</h2>
+        <p>When intimate images are shared without consent, the work of undoing it usually falls to the person in them. They search one engine after another, often running into filters that hide the very results they need. They screenshot and log every page. They fill in a different report form for every site, then start again when the images come back. Every search means facing the abuse again.</p>
+        <p>That burden falls on a lot of people. About 1 in 4 U.S. adults has experienced image-based sexual abuse.<Cite id={1} /> Threats alone leave most people in serious distress,<Cite id={3} /> and images keep resurfacing long after they’re first taken down.<Cite id={5} /> Help often falls short: in a 10-country study, almost a third of people told no one, and people who reported it were more likely to find it unhelpful than helpful.<Cite id={1} /></p>
+        <p>The tools that do exist are scattered. Reverse image search, face search, each platform’s report form, Google’s removal requests, StopNCII and Take It Down each cover one piece. Since May 2026, U.S. law has required platforms to remove reported images and known copies within 48 hours,<Cite id={9} /> but someone still has to find each copy and report it. Survivors are left to connect the pieces themselves.</p>
+        <p>Reclaim brings those pieces together in one private place: several ways to search, a vault for keeping evidence, and step-by-step guides for reporting and removal. It is built around privacy and choice. Images you search with are checked without being saved. What you choose to keep stays on your own device, and your backup file opens only with your passphrase. Possible matches are shown for you to judge, never decided for you. You decide what to keep, what to report, and when to stop.</p>
+        <p>Reclaim is a prototype, built at a hackathon. Our goal is to take as much of the searching, documenting and reporting off survivors as we can, so less of their time goes to the abuse and more goes to their lives.</p>
+        <a href="/" onClick={event => onNavigate?.(event, '/')} className="mini-cta">Open the app <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
     <section className="panel source-section" aria-labelledby="sources-title" data-scroll-reveal>
       <p className="section-kicker steel">Research & reading</p>
       <h2 id="sources-title">Sources</h2>
-      <ol className="source-list">{STATS.map((stat, i) => <li id={`source-${i+1}`} key={i}>
-        <ExternalLink href={stat.url}>{stat.sourceLabel}</ExternalLink>
-        <span className="source-context">Supports the {stat.value} card.</span>
-      </li>)}</ol>
+      <ol className="source-list">{SOURCES.map(source => {
+        const facts = factsCiting(source.id);
+        return <li id={`source-${source.id}`} key={source.id}>
+          <ExternalLink href={source.url}>{source.label}</ExternalLink>
+          <span className="source-context">{source.detail}{facts.length ? ` Supports the ${facts.join(' and ')} card${facts.length > 1 ? 's' : ''}.` : ''}{MISSION_SOURCES.includes(source.id) ? ' Cited in the mission.' : ''}</span>
+        </li>;
+      })}</ol>
     </section>
   </div>;
 }

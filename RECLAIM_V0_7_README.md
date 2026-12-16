@@ -7,7 +7,7 @@ Built on the existing v0.5 fullstack code **with the v0.6 dark UI files applied 
 - The app page hero title, intro, and three process labels are centered.
 - Header links: **App**, **About** (the Why it matters page), **Get help**, **Search Tips**. The botanical logo links home. Each is a distinct client-side page path (`/`, `/why-it-matters`, `/get-help`, `/search-tips`) with browser back/forward support.
 - **Leave quickly** (top right of every page, or Shift three times within 5 seconds) covers the page and replaces it with an everyday Google search. It cannot erase browser history; the Search Tips page says so. See `frontend/src/lib/quickExit.js`.
-- Why it matters: five *sourced* stat cards with clear measurement labels, a sixth card linking to the demo, an About/mission block, and source links. The statistics do not all measure the same population.
+- About (Why it matters): nine sourced facts about image-based sexual abuse in three groups (who it affects, what it does to people, how fast it's growing), a note that the studies measure different things, a 988 and Get help line, the mission, and a numbered source list. Sources were checked on December 16, 2026; see `SOURCES` in `frontend/src/InfoPages.jsx`.
 - Get help: a four-category index plus vetted external resources for emotional support, evidence/victim services, content removal and legal aid. Resources open in a new tab.
 - Search Tips: seven sections (before you search, SafeSearch, better results, face search, keeping a record, what to do next, leaving quickly) with jump links like Get help, and sources.
 
