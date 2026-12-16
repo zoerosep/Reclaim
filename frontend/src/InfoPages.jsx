@@ -59,6 +59,12 @@ const SOURCES = [
     detail: 'The U.S. law’s 48-hour removal rule for platforms.',
     url: 'https://www.ftc.gov/news-events/news/press-releases/2026/05/ftc-begins-enforcing-take-it-down-act',
   },
+  {
+    id: 10,
+    label: 'Eaton & McGlynn (2020), The psychology of nonconsensual porn: Understanding and addressing a growing form of sexual violence, Policy Insights from the Behavioral and Brain Sciences',
+    detail: 'Peer-reviewed review of the psychology research on nonconsensual porn.',
+    url: 'https://doi.org/10.1177/2372732220941534',
+  },
 ];
 
 const FACT_GROUPS = [
@@ -75,6 +81,7 @@ const FACT_GROUPS = [
     id: 'harm',
     title: 'What it does to people',
     facts: [
+      { label: 'Like other sexual abuse', value: 'Lifelong', source: 10, lead: true, text: 'Researchers class image-based sexual abuse as sexual abuse, with many of the same devastating, recurring and lifelong effects as other forms.' },
       { label: 'Threats alone', value: '80%', source: 3, text: 'of people threatened with having their images shared reported distress at the level of moderate to severe depression or anxiety.' },
       { label: 'Suicidal thoughts', value: '51%', source: 4, text: 'of victims in a U.S. survey had suicidal thoughts because of the abuse. 93% reported significant emotional distress.' },
       { label: 'It comes back', value: '61,213', source: 5, text: 'images from past cases that the UK’s Revenge Porn Helpline was still reporting for removal in 2024, 260% more than in 2023.' },
@@ -92,7 +99,7 @@ const FACT_GROUPS = [
 ];
 
 // Sources the mission text cites, so the list can say so.
-const MISSION_SOURCES = [1, 3, 5, 9];
+const MISSION_SOURCES = [1, 4, 5, 9, 10];
 const factsCiting = id => FACT_GROUPS.flatMap(group => group.facts).filter(fact => fact.source === id).map(fact => fact.value);
 
 /** A numbered link to a source in the list at the bottom of the page. */
@@ -217,7 +224,7 @@ export function WhyItMattersPage({ onNavigate }) {
     {FACT_GROUPS.map(group => <section className="facts-section" key={group.id} aria-labelledby={`facts-${group.id}`}>
       <h2 className="facts-group-title" id={`facts-${group.id}`}>{group.title}</h2>
       <div className="facts-grid" data-scroll-reveal>
-        {group.facts.map(fact => <article className="fact-card" key={fact.value}>
+        {group.facts.map(fact => <article className={`fact-card${fact.lead ? ' fact-lead' : ''}`} key={fact.value}>
           <p className="fact-type">{fact.label}</p>
           <p className="fact-figure">{fact.value}</p>
           <p className="fact-description">{fact.text}<Cite id={fact.source} /></p>
@@ -232,7 +239,7 @@ export function WhyItMattersPage({ onNavigate }) {
         <h2 id="mission-title">Finding the images shouldn’t be one more burden.</h2>
         <p>When intimate images are shared without consent, the work of fact-finding, gathering evidence and reporting usually falls to the person who was victimized. They search one engine after another, often running into filters that hide the very results they need. They screenshot and log every page, which creates two risks: the screenshots can be found, seen or shared by someone else, and the evidence ends up scattered across the notes app, different Google Docs, and text or email threads with police, lawyers or friends.</p>
         <p>Survivors fill in a different report form for every site, pulling that evidence together yet again, then start over when the images come back. Every search, and every disjointed step, means facing the abuse again.</p>
-        <p>That burden falls on a lot of people. About 24% of U.S. adults have experienced image-based sexual abuse.<Cite id={1} /> People who experience it are almost twice as likely as others to report high levels of psychological distress,<Cite id={3} /> and images keep resurfacing long after they’re first taken down.<Cite id={5} /> Help often falls short: in a 10-country study, almost a third of people told no one, and people who reported it were more likely to find it unhelpful than helpful.<Cite id={1} /></p>
+        <p>That burden falls on a lot of people. About 24% of U.S. adults have experienced image-based sexual abuse.<Cite id={1} /> Researchers class it as sexual abuse, with many of the same devastating, recurring and lifelong effects,<Cite id={10} /> and half of victims in one U.S. survey had suicidal thoughts.<Cite id={4} /> Images keep resurfacing long after they’re first taken down.<Cite id={5} /> Help often falls short: in a 10-country study, almost a third of people told no one, and people who reported it were more likely to find it unhelpful than helpful.<Cite id={1} /></p>
         <p>The tools that do exist are scattered. Reverse image search, face search, each platform’s report form, Google’s removal requests, StopNCII and Take It Down are all separate, each with its own steps and rules. Since May 2026, U.S. law has required platforms to remove reported images and known copies within 48 hours,<Cite id={9} /> but someone still has to face the daunting task of finding each copy and reporting it. Survivors are left to connect all these pieces themselves.</p>
         <p>Reclaim puts the puzzle together in one private place: several ways to search, one vault for every piece of evidence, including screenshots and images, and step-by-step guides for reporting and removal, with your saved details ready to copy into each form. It is built around privacy and choice. What you choose to keep stays on your own device, and your backup file opens only with your passphrase. You decide what to keep, what to report and who sees it.</p>
         <p>Reclaim was first built as a prototype at a hackathon, and has since been expanded and published. Our goal is to take as much of the searching, documenting and reporting off survivors as we can, so less of their time goes to the abuse and more goes to their lives and recovery.</p>
