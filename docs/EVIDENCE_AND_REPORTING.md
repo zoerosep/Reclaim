@@ -103,7 +103,7 @@ At least a web address, a note or an image is required.
 
 The saved address is shown as text with a Copy button, not as a clickable link, so nobody is sent back to the content by accident. Logic lives in `frontend/src/lib/manualRecords.js`.
 
-Where it is kept: in this browser's IndexedDB on this device, like the rest of the vault. **It is not encrypted there**, so anyone who can open the browser profile could read it and see its images. The downloaded `.reclaim` backup *is* encrypted with the passphrase, and hand-added records and their images are included in it. On restore, each hand-added record is rebuilt from the known fields only.
+Where it is kept: in this browser's IndexedDB on this device, like the rest of the vault. Images are stored there as raw bytes rather than Blobs, because Safari and other WebKit browsers refuse to store Blobs in IndexedDB in private windows (`frontend/src/lib/evidenceVault.js`). **It is not encrypted there**, so anyone who can open the browser profile could read it and see its images. The downloaded `.reclaim` backup *is* encrypted with the passphrase, and hand-added records and their images are included in it. On restore, each hand-added record is rebuilt from the known fields only.
 
 A hand-added record opens the real reporting guide for its platform, without the "fictional" warnings, and offers **Copy my record summary**. For "another website or app" the guide points to Google's page on removing explicit personal images from Search results (that removes a result from Google Search, not from the website).
 
