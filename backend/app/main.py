@@ -1,16 +1,21 @@
 """Local-only demo API. Never upload real intimate or identifying images."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
+import hashlib
+import hmac
+import html
 import json
 import os
 import secrets
+from urllib.parse import parse_qs
 from pathlib import Path, PurePosixPath
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .embeddings import configured, embed_image
 from .engine import process_image, unsplash_service
@@ -49,10 +54,23 @@ async def no_store(request: Request, call_next):
     return response
 
 
-# Optional test-deployment lock. When RECLAIM_ACCESS_PASSWORD is set, the browser asks for a
-# password before showing anything (any user name works). Unset = open to anyone with the link.
+# Optional test-deployment lock. When RECLAIM_ACCESS_PASSWORD is set, every page shows a small
+# "enter the password" page first. Unset = open to anyone with the link.
+#
+# This is a page of our own, not the browser's built-in password popup (HTTP Basic auth): Brave on
+# phones and the browsers inside apps such as Messenger and Facebook never show that popup, so
+# testers there only saw "needs a password" with nowhere to type it. After the right password, a
+# cookie remembers that browser for 30 days. The cookie holds a keyed hash of the password, never
+# the password, so changing the password signs everyone out. Basic auth headers still work, for
+# scripts and curl (curl -u any:password).
+#
 # /api/health stays open so the hosting service can check the app is running; it reveals nothing.
-OPEN_PATHS = {'/api/health'}
+# The tab icons stay open so the password page shows the Reclaim logo.
+OPEN_PATHS = {'/api/health', '/favicon.ico', '/favicon-32.png', '/favicon-192.png', '/apple-touch-icon.png'}
+UNLOCK_PATH = '/unlock'
+ACCESS_COOKIE = 'reclaim_access'
+ACCESS_COOKIE_DAYS = 30
+EXIT_URL = 'https://www.google.com/search?q=new+amazon+prime+shows'  # same as "Leave quickly" in the app
 
 
 def access_password() -> str:
@@ -71,15 +89,106 @@ def _password_matches(header: str, password: str) -> bool:
     return secrets.compare_digest(given.encode('utf-8'), password.encode('utf-8'))
 
 
+def _access_token(password: str) -> str:
+    return hmac.new(password.encode('utf-8'), b'reclaim-access-v1', hashlib.sha256).hexdigest()
+
+
+def _cookie_matches(request: Request, password: str) -> bool:
+    return secrets.compare_digest(request.cookies.get(ACCESS_COOKIE, '').encode('utf-8'), _access_token(password).encode('utf-8'))
+
+
+def _safe_next(value: str) -> str:
+    """Only return to a page on this site, never to another one."""
+    if not value.startswith('/') or value.startswith('//') or '\\' in value or any(ord(c) < 32 for c in value):
+        return '/'
+    return value[:500]
+
+
+def _is_https(request: Request) -> bool:
+    return request.url.scheme == 'https' or request.headers.get('x-forwarded-proto', '').split(',')[0].strip() == 'https'
+
+
+def _password_page(next_path: str, error: bool = False) -> Response:
+    error_html = ('<p class="error" id="password-error" role="alert">That password didn’t work. Check it and try again.</p>'
+                  if error else '')
+    described = ' aria-invalid="true" aria-describedby="password-error"' if error else ''
+    page = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Password needed | Reclaim</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 72px 18px 24px;
+         background: #18191D; color: #F4F1EC; font: 1.0625rem/1.65 Georgia, "Times New Roman", serif; }}
+  .leave {{ position: fixed; top: 14px; right: 14px; padding: 10px 16px; border-radius: 8px; background: #F4F1EC;
+           color: #18181B; font-weight: 700; text-decoration: none; }}
+  .leave:hover {{ background: #E8E0ED; }}
+  main {{ width: min(420px, 100%); padding: 30px 28px; border: 1px solid #3A3D44; border-radius: 14px; background: #252A30; }}
+  img {{ display: block; width: 64px; height: 64px; margin: 0 0 14px; }}
+  h1 {{ margin: 0 0 8px; font-size: 1.6rem; line-height: 1.25; color: #C8A9D6; }}
+  p {{ margin: 0 0 18px; color: #CDD1D7; }}
+  label {{ display: block; margin-bottom: 6px; font-weight: 700; }}
+  input {{ width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #7E8896; border-radius: 8px;
+          background: #1C1F24; color: #F4F1EC; font: inherit; }}
+  input[aria-invalid="true"] {{ border-color: #F0A0AC; }}
+  button {{ width: 100%; min-height: 48px; margin-top: 16px; border: 0; border-radius: 8px; background: #2F7A4D;
+           color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer; }}
+  button:hover {{ background: #24623E; }}
+  :focus-visible {{ outline: 3px solid #C2A8D3; outline-offset: 3px; }}
+  .error {{ margin: 12px 0 0; color: #F0A0AC; }}
+</style>
+</head>
+<body>
+<header><a class="leave" href="{EXIT_URL}" rel="noreferrer" onclick="document.body.style.visibility='hidden'; location.replace(this.href); return false;">Leave quickly</a></header>
+<main>
+  <img src="/favicon-192.png" alt="">
+  <h1>Reclaim test site</h1>
+  <p>This test version of Reclaim is password-protected. Enter the password the team gave you.</p>
+  <form method="post" action="{UNLOCK_PATH}">
+    <input type="hidden" name="next" value="{html.escape(next_path, quote=True)}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus{described}>
+    {error_html}
+    <button type="submit">Open Reclaim</button>
+  </form>
+</main>
+</body>
+</html>"""
+    return HTMLResponse(page, status_code=401, headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+
 @app.middleware('http')
 async def require_password(request: Request, call_next):
     password = access_password()
-    if not password or request.url.path in OPEN_PATHS or _password_matches(request.headers.get('authorization', ''), password):
+    path = request.url.path
+    if not password or path in OPEN_PATHS:
         return await call_next(request)
-    return Response('This Reclaim test site needs a password. Ask the team for it.', status_code=401, headers={
-        'WWW-Authenticate': 'Basic realm="Reclaim test", charset="UTF-8"',
-        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-    })
+    if path == UNLOCK_PATH and request.method == 'POST':
+        body = (await request.body())[:4096].decode('utf-8', 'replace')
+        form = parse_qs(body, keep_blank_values=True)
+        given = (form.get('password') or [''])[0]
+        next_path = _safe_next((form.get('next') or ['/'])[0])
+        if not secrets.compare_digest(given.encode('utf-8'), password.encode('utf-8')):
+            await asyncio.sleep(0.5)  # slows down guessing
+            return _password_page(next_path, error=True)
+        response = RedirectResponse(next_path, status_code=303)
+        response.set_cookie(ACCESS_COOKIE, _access_token(password), max_age=ACCESS_COOKIE_DAYS * 24 * 3600,
+                            httponly=True, samesite='lax', secure=_is_https(request), path='/')
+        return response
+    if _cookie_matches(request, password) or _password_matches(request.headers.get('authorization', ''), password):
+        return await call_next(request)
+    if path.startswith('/api/'):
+        return JSONResponse({'detail': 'This Reclaim test site needs a password.'}, status_code=401,
+                            headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+    query = f'?{request.url.query}' if request.url.query else ''
+    return _password_page(_safe_next(path + query))
 
 
 IMAGE_CONTENT_TYPES = ('image/png', 'image/jpeg', 'image/webp', 'application/octet-stream')
