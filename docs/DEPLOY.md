@@ -27,7 +27,7 @@ Reclaim runs as **one web service on Render's free plan**: the same server shows
 
    Render only asks for these once, when it first creates the service. You can change them later in the service's **Environment** tab.
 7. Click **Deploy Blueprint**. The first build takes several minutes. Watch it under the service's **Logs**; it is done when the service shows **Live**.
-8. Open the address shown at the top of the service page. Your browser asks for a user name and password: **any user name** works, with the test password.
+8. Open the address shown at the top of the service page. A **Reclaim test site** page asks for the test password. After the right one, that browser stays signed in for 30 days. The page is part of the site, so it works in every browser, including Brave on phones and the browsers inside apps like Messenger and Facebook.
 9. Try the demo path: click the Garden sample, save a match to the vault, open the reporting guide.
 
 ## Good to know
@@ -50,7 +50,7 @@ Reclaim runs as **one web service on Render's free plan**: the same server shows
 | --- | --- |
 | The build fails | Open **Logs**, copy the red lines, and send them to the team. The `docker` GitHub check usually shows the same error first. |
 | The page keeps loading for a minute | The service was asleep. Wait; it wakes up by itself. |
-| The password prompt keeps coming back | Check the password in **Environment**. Any user name is fine, but the password must match exactly. |
+| The password page keeps coming back | Check the password in **Environment**; it must match exactly. Changing it signs everyone out, so testers need the new one. A browser that blocks all cookies will ask every time. |
 | Unsplash shows as unavailable | The key is missing, wrong, or set to `none`. Fix `UNSPLASH_ACCESS_KEY` in **Environment**. |
 
 ## Running the same thing on your own computer (optional)

@@ -10,7 +10,7 @@ services:
     # Redeploys after each merge to main, once the GitHub checks pass.
     autoDeployTrigger: checksPass
     envVars:
-      # Password testers type to open the site (any user name works).
+      # Password testers type on the site's own password page to open it.
       # Delete this variable in Render's Environment tab to make the site open to anyone with the link.
       - key: RECLAIM_ACCESS_PASSWORD
         sync: false
