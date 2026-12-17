@@ -227,7 +227,7 @@ function App() {
       : page === 'help' ? 'Get help | Reclaim'
       : page === 'tips' ? 'Search Tips | Reclaim'
       : page === 'notfound' ? 'Page not found | Reclaim'
-      : 'Reclaim | Discovery lab';
+      : 'Reclaim';
   }, [page]);
 
   // Moves between the app's pages without reloading. A destination can end in a #link
